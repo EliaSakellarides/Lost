@@ -65,6 +65,18 @@ public class FullScreenGUI extends JFrame {
     /** Inizio partita, per il tempo di completamento. */
     private long gameStartMillis = 0L;
 
+    // Countdown della stazione Il Cigno (capitolo 9)
+    /** Etichetta del countdown sovrapposta alla scena. */
+    private JLabel swanCountdownLabel;
+    /** Timer al secondo del countdown del Cigno. */
+    private Timer swanCountdownTimer;
+    /** Secondi rimanenti del countdown (parte da 108, i Numeri). */
+    private int swanSecondsLeft;
+    /** True mentre il countdown del Cigno e' attivo. */
+    private boolean swanActive = false;
+    /** Chiave immagine del capitolo del Cigno. */
+    private static final String SWAN_KEY = "cap9_swan";
+
     // Effetto macchina da scrivere
     /** Timer che rivela il testo un po' alla volta. */
     private Timer typewriterTimer;
@@ -116,6 +128,16 @@ public class FullScreenGUI extends JFrame {
         gamePanel.setPreferredSize(new Dimension(screenWidth, screenHeight - 70));
         gamePanel.setLayout(null);
 
+        // Etichetta del countdown del Cigno (nascosta finche' non serve)
+        swanCountdownLabel = new JLabel("", SwingConstants.CENTER);
+        swanCountdownLabel.setFont(GameFonts.retroBold(40f));
+        swanCountdownLabel.setForeground(new Color(255, 80, 80));
+        swanCountdownLabel.setOpaque(true);
+        swanCountdownLabel.setBackground(new Color(0, 0, 0, 200));
+        swanCountdownLabel.setBorder(BorderFactory.createLineBorder(new Color(120, 0, 0), 2));
+        swanCountdownLabel.setVisible(false);
+        gamePanel.add(swanCountdownLabel);
+
         // JTextPane per testo colorato HTML
         textPane = new JTextPane();
         textPane.setContentType("text/html");
@@ -164,6 +186,7 @@ public class FullScreenGUI extends JFrame {
                 if (w > 0 && h > 0) {
                     renderer.updateLayout(w, h);
                     repositionTextPane();
+                    repositionSwanLabel();
                     gamePanel.repaint();
                 }
             }
@@ -577,6 +600,7 @@ public class FullScreenGUI extends JFrame {
 
         updateButtonLabelsForMiniGame();
         updateTextDisplay();
+        syncSwanCountdown();
 
         gamePanel.repaint();
 
@@ -912,6 +936,78 @@ public class FullScreenGUI extends JFrame {
         int w = renderer.getTextBoxWidth() - 2 * padding;
         int h = renderer.getTextBoxHeight() - 2 * padding;
         textScrollPane.setBounds(x, y, w, h);
+    }
+
+    /** Posiziona il countdown del Cigno in alto al centro della scena. */
+    private void repositionSwanLabel() {
+        int w = 320;
+        int h = 60;
+        int x = (gamePanel.getWidth() - w) / 2;
+        swanCountdownLabel.setBounds(Math.max(0, x), 40, w, h);
+    }
+
+    /**
+     * Sincronizza il countdown del Cigno con il capitolo corrente:
+     * lo avvia entrando nella stazione, lo ferma uscendone.
+     */
+    private void syncSwanCountdown() {
+        boolean atSwan = SWAN_KEY.equals(currentImageKey);
+        if (atSwan && !swanActive) {
+            startSwanCountdown();
+        } else if (!atSwan && swanActive) {
+            stopSwanCountdown();
+        }
+    }
+
+    private void startSwanCountdown() {
+        swanActive = true;
+        swanSecondsLeft = 108; // i Numeri: 4+8+15+16+23+42 = 108
+        repositionSwanLabel();
+        swanCountdownLabel.setForeground(new Color(255, 80, 80));
+        renderSwanLabel();
+        swanCountdownLabel.setVisible(true);
+
+        swanCountdownTimer = new Timer(1000, e -> {
+            if (swanSecondsLeft > 0) {
+                swanSecondsLeft--;
+                renderSwanLabel();
+                if (swanSecondsLeft == 0) {
+                    triggerSwanFailure();
+                }
+            }
+        });
+        swanCountdownTimer.start();
+    }
+
+    private void renderSwanLabel() {
+        int m = swanSecondsLeft / 60;
+        int s = swanSecondsLeft % 60;
+        swanCountdownLabel.setText(String.format("IL CIGNO  %d:%02d", m, s));
+        // Diventa giallo sotto i 30 secondi, lampeggia sotto i 10
+        if (swanSecondsLeft <= 10) {
+            swanCountdownLabel.setForeground(swanSecondsLeft % 2 == 0
+                ? new Color(255, 60, 60) : new Color(255, 200, 0));
+        } else if (swanSecondsLeft <= 30) {
+            swanCountdownLabel.setForeground(new Color(255, 180, 60));
+        }
+    }
+
+    private void triggerSwanFailure() {
+        swanCountdownLabel.setText("SYSTEM FAILURE");
+        swanCountdownLabel.setForeground(new Color(255, 40, 40));
+        if (engine != null) {
+            // Allarme del Cigno: se il file manca, l'audio resta in silenzio (fail-safe)
+            engine.getAudioManager().playBackgroundMusic("allarme_cigno.wav", false, 0);
+        }
+    }
+
+    private void stopSwanCountdown() {
+        swanActive = false;
+        if (swanCountdownTimer != null) {
+            swanCountdownTimer.stop();
+            swanCountdownTimer = null;
+        }
+        swanCountdownLabel.setVisible(false);
     }
 
     /**

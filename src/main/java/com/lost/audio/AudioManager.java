@@ -103,6 +103,32 @@ public class AudioManager {
         }, "lost-audio-fade");
     }
 
+    /**
+     * Riproduce un effetto sonoro breve una sola volta, SENZA interrompere
+     * la musica di sottofondo. La clip si chiude da sola al termine.
+     * @param filename nome del file WAV in /music/
+     */
+    public void playSoundEffect(String filename) {
+        if (!musicEnabled) return;
+        try {
+            InputStream audioStream = getClass().getResourceAsStream("/music/" + filename);
+            if (audioStream == null) return;
+            AudioInputStream ais = AudioSystem.getAudioInputStream(
+                new BufferedInputStream(audioStream));
+            Clip effect = AudioSystem.getClip();
+            effect.open(ais);
+            // Chiude la clip quando l'effetto finisce, per liberare risorse
+            effect.addLineListener(event -> {
+                if (event.getType() == LineEvent.Type.STOP) {
+                    event.getLine().close();
+                }
+            });
+            effect.start();
+        } catch (Exception e) {
+            // Effetto non disponibile: si prosegue senza
+        }
+    }
+
     /** Ferma e chiude la clip in riproduzione, se presente. */
     public void stopBackgroundMusic() {
         if (backgroundMusic != null) {

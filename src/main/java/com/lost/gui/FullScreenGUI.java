@@ -966,6 +966,9 @@ public class FullScreenGUI extends JFrame {
         swanCountdownLabel.setForeground(new Color(255, 80, 80));
         renderSwanLabel();
         swanCountdownLabel.setVisible(true);
+        if (engine != null) {
+            engine.getAudioManager().playSoundEffect("spinup.wav"); // avvio terminale
+        }
 
         swanCountdownTimer = new Timer(1000, e -> {
             if (swanSecondsLeft > 0) {
@@ -973,6 +976,8 @@ public class FullScreenGUI extends JFrame {
                 renderSwanLabel();
                 if (swanSecondsLeft == 0) {
                     triggerSwanFailure();
+                } else if (swanSecondsLeft <= 10 && engine != null) {
+                    engine.getAudioManager().playSoundEffect("tick.wav"); // tensione finale
                 }
             }
         });
@@ -996,18 +1001,23 @@ public class FullScreenGUI extends JFrame {
         swanCountdownLabel.setText("SYSTEM FAILURE");
         swanCountdownLabel.setForeground(new Color(255, 40, 40));
         if (engine != null) {
-            // Allarme del Cigno: se il file manca, l'audio resta in silenzio (fail-safe)
-            engine.getAudioManager().playBackgroundMusic("allarme_cigno.wav", false, 0);
+            // Allarme del Cigno come effetto: non interrompe la musica (fail-safe)
+            engine.getAudioManager().playSoundEffect("allarme_cigno.wav");
         }
     }
 
     private void stopSwanCountdown() {
+        // Se il giocatore prosegue prima che scada, il sistema viene resettato
+        boolean resettedInTime = swanActive && swanSecondsLeft > 0;
         swanActive = false;
         if (swanCountdownTimer != null) {
             swanCountdownTimer.stop();
             swanCountdownTimer = null;
         }
         swanCountdownLabel.setVisible(false);
+        if (resettedInTime && engine != null) {
+            engine.getAudioManager().playSoundEffect("reset.wav");
+        }
     }
 
     /**

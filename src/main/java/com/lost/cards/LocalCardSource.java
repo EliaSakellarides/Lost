@@ -19,6 +19,11 @@ public final class LocalCardSource implements CardSource {
 
     private final Deque<Card> deck = new ArrayDeque<>();
 
+    /** Crea un mazzo locale vuoto: va preparato con {@link #shuffleNewDeck()}. */
+    public LocalCardSource() {
+        // Nessuno stato da inizializzare oltre al mazzo vuoto.
+    }
+
     @Override
     public void shuffleNewDeck() {
         List<Card> cards = new ArrayList<>();

@@ -15,7 +15,7 @@ per sempre il destino dei sopravvissuti e dell'isola.
 ## Caratteristiche
 
 - 20 capitoli narrativi con scelte semplici e risposte libere
-- 1 minigioco integrato nella storia: tracciamento nella giungla
+- 2 minigiochi integrati nella storia: tracciamento nella giungla e blackjack con Sawyer
 - Enigmi semplici basati su oggetti, come la riparazione della radio rotta
 - 8 locazioni esplorabili: Spiaggia dello Schianto, Giungla Oscura, La Botola (Il Cigno), Villaggio degli Altri, Il Tempio, La Roccia Nera, Il Faro, Stazione Orchidea
 - Movimento libero tra le locazioni con `vai nord/sud/est/ovest` (o la direzione da sola)
@@ -28,7 +28,7 @@ per sempre il destino dei sopravvissuti e dell'isola.
 - Testo colorato con HTML via JTextPane (dialoghi, parole chiave, emoji tematiche)
 - Gestione immagini di scena e placeholder tramite `PixelArtManager`
 - Immagini di scena per ogni capitolo
-- Colonna sonora (tema LOST in formato WAV)
+- Colonna sonora ed effetti sonori del terminale Il Cigno (formato WAV)
 - Interfaccia grafica fullscreen con sequenza introduttiva animata
 
 ## Requisiti
@@ -96,6 +96,7 @@ Se vuoi eseguire solo gli smoke test senza GUI:
 | stato | status, giorno, st | Mostra giorno, posizione e inventario |
 | salva | save, salvataggio | Salva la partita |
 | load | carica, caricapartita, carica_partita, ricarica | Carica una partita salvata |
+| mappa | map, cartina, m | Mostra la mappa dell'isola |
 | aiuto | help, comandi, h, ? | Mostra i comandi disponibili |
 
 Abbreviazioni rapide: `p` prendi, `g` guarda, `l` lascia, `i` inventario, `u` usa, `h` aiuto, `n` avanti.
@@ -120,6 +121,9 @@ Lost/
 │   │   │       ├── graphics/
 │   │   │       ├── audio/
 │   │   │       ├── minigames/
+│   │   │       ├── cards/      # client Deck of Cards API
+│   │   │       ├── records/    # classifica H2 + API REST
+│   │   │       ├── socket/     # Radio DHARMA
 │   │   │       └── save/
 │   │   └── resources/
 │   │       ├── images/
@@ -131,7 +135,9 @@ Lost/
 └── README.md
 ```
 
-29 classi Java runtime, 7 package, piu uno smoke test dedicato.
+41 file Java runtime in 10 package, piu una suite di 24 smoke test.
+
+Documentazione: [relazione](docs/Documentazione.md) - [Javadoc](docs/Javadoc/index.html)
 
 Nota: la build usa `src/main/java` e `src/main/resources`.
 

@@ -30,6 +30,11 @@ public final class RemoteDeckOfCardsSource implements CardSource {
     /** Non null quando si gioca offline: tutte le pescate passano da qui. */
     private LocalCardSource fallback;
 
+    /** Crea il client verso la Deck of Cards API. */
+    public RemoteDeckOfCardsSource() {
+        // L'HttpClient e' creato nell'inizializzatore di campo.
+    }
+
     @Override
     public void shuffleNewDeck() {
         deckId = null;

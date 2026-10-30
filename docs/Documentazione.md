@@ -390,10 +390,14 @@ Il progetto usa i principali costrutti OOP visti a lezione:
 - **Incapsulamento**: lo stato di `Player`, `GameEngine` e `Level` è privato
   ed esposto solo tramite metodi; la GUI non può alterare direttamente la
   progressione della storia.
-- **Ereditarietà e polimorfismo**: `MiniGame` è la classe astratta dei
-  minigiochi; `GameEngine` interagisce solo con l'interfaccia astratta
-  (`handleButtonInput`, `getState`) senza conoscere l'implementazione
-  concreta (`JungleTrackingGame`).
+- **Ereditarietà e polimorfismo**: `MiniGame` è il tipo astratto dei
+  minigiochi; `GameEngine` interagisce solo con esso (`handleButtonInput`,
+  `getState`) senza conoscere le implementazioni concrete, che sono due:
+  `JungleTrackingGame` (la caccia) e `BlackjackGame` (la partita con Sawyer).
+  Lo stesso schema si ritrova nell'interfaccia `CardSource`, con
+  `RemoteDeckOfCardsSource` e `LocalCardSource`: la sorgente viene iniettata
+  nel costruttore del minigioco, che quindi funziona identico online e
+  offline (vedi 4.4).
 - **Enumerazioni**: `CommandType` (i comandi riconosciuti), `Item.ItemType`
   (cibo, medicina, strumento, documento...), `MiniGameState`.
 - **Classi statiche di utilità**: `GameSave`, `GameConverter`,
@@ -503,6 +507,38 @@ server.createContext("/records/best", exchange ->
 
 Se la porta 8000 è occupata, il gioco prosegue senza API (degrado
 controllato).
+
+### Consumo di un'API REST esterna
+
+Oltre a *esporre* servizi, il gioco ne **consuma** uno di terze parti. Il
+minigioco di blackjack del capitolo 4 non simula il mazzo: lo richiede alla
+**Deck of Cards API** (`https://deckofcardsapi.com`) tramite il client HTTP
+di Java (`java.net.http.HttpClient`), introdotto in `RemoteDeckOfCardsSource`:
+
+```java
+HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+    .timeout(Duration.ofSeconds(4))
+    .GET()
+    .build();
+HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+Vengono usati due endpoint: `deck/new/shuffle/` per ottenere un mazzo
+mescolato e `deck/{id}/draw/` per pescare le carte; la risposta JSON è letta
+con Gson.
+
+La dipendenza dalla rete è isolata dietro l'interfaccia `CardSource`, con due
+implementazioni:
+
+| Implementazione | Comportamento |
+|---|---|
+| `RemoteDeckOfCardsSource` | Carte dall'API esterna via HTTP |
+| `LocalCardSource` | Mazzo di 52 carte mescolato in locale |
+
+Se la rete non risponde o l'API restituisce un errore, la sorgente remota
+ripiega **in modo trasparente** su quella locale: il giocatore completa
+comunque la partita. La stessa interfaccia rende il minigioco testabile
+offline, perché i test iniettano `LocalCardSource` e non toccano la rete.
 
 ## 4.5 Thread
 
@@ -637,7 +673,7 @@ notifiche) in tempo reale.
 
 # 5. Test
 
-Il progetto include una suite di **15 smoke test** automatizzati
+Il progetto include una suite di **24 smoke test** automatizzati
 (`src/test/java/com/lost/SmokeTests.java`) eseguibili con
 `./scripts/test.sh` senza GUI (`java.awt.headless=true`). Coprono:
 

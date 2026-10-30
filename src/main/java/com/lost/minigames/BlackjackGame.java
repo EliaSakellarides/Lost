@@ -29,6 +29,7 @@ public final class BlackjackGame implements MiniGame {
     }
 
     /**
+     * Crea il minigioco con una sorgente di carte specifica.
      * @param source sorgente delle carte (iniettabile per i test offline)
      */
     public BlackjackGame(CardSource source) {

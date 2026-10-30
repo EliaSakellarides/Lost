@@ -11,6 +11,7 @@ public final class Card {
     private final String suit;
 
     /**
+     * Crea una carta dal valore e dal seme restituiti dall'API.
      * @param rank valore della carta ("ACE", "KING", "QUEEN", "JACK", "2".."10")
      * @param suit seme ("HEARTS", "SPADES", "DIAMONDS", "CLUBS")
      */

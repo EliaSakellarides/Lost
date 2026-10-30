@@ -4,7 +4,6 @@ import com.lost.engine.GameEngine;
 import com.lost.graphics.GameFonts;
 import com.lost.graphics.FullScreenRenderer;
 import com.lost.graphics.TextColorizer;
-import com.lost.minigames.MiniGame;
 import com.lost.save.GameSave;
 import com.lost.save.GameSaveInstance;
 import com.lost.save.GameState;
@@ -32,8 +31,6 @@ public class FullScreenGUI extends JFrame {
     // Componenti UI
     /** Casella di testo per i comandi liberi. */
     private JTextField inputField;
-    /** Bottoni delle scelte rapide A, B e C. */
-    private JButton btnA, btnB, btnC;
     /** Bottone che prosegue la storia. */
     private JButton btnAdvance;
     /** Bottone che mostra l'inventario. */
@@ -88,11 +85,6 @@ public class FullScreenGUI extends JFrame {
     private static final int TYPEWRITER_CHARS_PER_TICK = 1;
     /** Millisecondi tra un tick e l'altro (ritmo piacevole, non a scatti). */
     private static final int TYPEWRITER_TICK_MS = 18;
-
-    // Etichette originali dei bottoni
-    private static final String DEFAULT_BTN_A = "A";
-    private static final String DEFAULT_BTN_B = "B";
-    private static final String DEFAULT_BTN_C = "C";
 
     // Dimensioni schermo
     /** Larghezza iniziale della finestra. */
@@ -215,14 +207,6 @@ public class FullScreenGUI extends JFrame {
         Color buttonBg = new Color(45, 130, 85);
         Color buttonFg = Color.WHITE;
 
-        btnA = GuiButtonFactory.create("A", buttonFont, buttonBg, buttonFg);
-        btnB = GuiButtonFactory.create("B", buttonFont, buttonBg, buttonFg);
-        btnC = GuiButtonFactory.create("C", buttonFont, buttonBg, buttonFg);
-
-        btnA.addActionListener(e -> processInput("A"));
-        btnB.addActionListener(e -> processInput("B"));
-        btnC.addActionListener(e -> processInput("C"));
-
         btnAdvance = GuiButtonFactory.create("AVANTI", buttonFont,
             new Color(50, 150, 100), buttonFg);
         btnAdvance.addActionListener(e -> submitInputOrAdvance());
@@ -283,10 +267,6 @@ public class FullScreenGUI extends JFrame {
         });
 
         panel.add(Box.createHorizontalStrut(0));
-        panel.add(btnA);
-        panel.add(btnB);
-        panel.add(btnC);
-        panel.add(Box.createHorizontalStrut(8));
         panel.add(btnAdvance);
         panel.add(Box.createHorizontalStrut(8));
         panel.add(inputField);
@@ -301,56 +281,6 @@ public class FullScreenGUI extends JFrame {
         panel.add(btnExit);
 
         return panel;
-    }
-
-    /**
-     * Imposta le etichette dei tre pulsanti di scelta.
-     * @param a etichetta del pulsante A
-     * @param b etichetta del pulsante B
-     * @param c etichetta del pulsante C
-     */
-    public void setButtonLabels(String a, String b, String c) {
-        if (btnA != null) btnA.setText(a);
-        if (btnB != null) btnB.setText(b);
-        if (btnC != null) btnC.setText(c);
-    }
-
-    /** Ripristina le etichette di default dei pulsanti di scelta. */
-    public void resetButtonLabels() {
-        setButtonLabels(DEFAULT_BTN_A, DEFAULT_BTN_B, DEFAULT_BTN_C);
-    }
-
-    private void updateButtonLabelsForMiniGame() {
-        if (engine != null && engine.hasMiniGameActive()) {
-            MiniGame mg = engine.getActiveMiniGame();
-            setButtonLabels(mg.getButtonALabel(), mg.getButtonBLabel(), mg.getButtonCLabel());
-            btnA.setEnabled(true);
-            btnB.setEnabled(true);
-            btnC.setEnabled(true);
-            return;
-        }
-
-        resetButtonLabels();
-        boolean hasChoices = engine != null && engine.currentChapterHasChoices();
-        String quickLabel = engine != null ? engine.getCurrentChapterQuickAnswerLabel() : null;
-
-        if (hasChoices) {
-            // Capitolo a scelte: A/B/C attivi
-            btnA.setEnabled(true);
-            btnB.setEnabled(true);
-            btnC.setEnabled(true);
-        } else if (quickLabel != null) {
-            // Capitolo conferma: il bottone A diventa il bottone rapido (es. FINE)
-            btnA.setText(quickLabel);
-            btnA.setEnabled(true);
-            btnB.setEnabled(false);
-            btnC.setEnabled(false);
-        } else {
-            // Capitolo a risposta libera: si risponde scrivendo
-            btnA.setEnabled(false);
-            btnB.setEnabled(false);
-            btnC.setEnabled(false);
-        }
     }
 
     private void setupKeyBindings() {
@@ -372,15 +302,6 @@ public class FullScreenGUI extends JFrame {
                 if (e.getID() == KeyEvent.KEY_PRESSED &&
                     !inputField.hasFocus()) {
                     switch (e.getKeyCode()) {
-                        case KeyEvent.VK_A:
-                            processInput("A");
-                            return true;
-                        case KeyEvent.VK_B:
-                            processInput("B");
-                            return true;
-                        case KeyEvent.VK_C:
-                            processInput("C");
-                            return true;
                         case KeyEvent.VK_ENTER:
                         case KeyEvent.VK_SPACE:
                             submitInputOrAdvance();
@@ -547,7 +468,7 @@ public class FullScreenGUI extends JFrame {
         currentText = playerName + ", sei vivo.\n\n" +
                       "Hai aiutato i sopravvissuti e curato le tue ferite.\n" +
                       "Il mondo sa che siamo spariti.\n" +
-                      "E' solo questione di ore prima che qualcuno venga a salvarci.\n\n" +
+                      "Nessuno sa davvero dove cercarci.\n\n" +
                       "Premi AVANTI per iniziare...";
         currentTitle = "GIORNO 1";
         currentLocation = "spiaggia";
@@ -598,7 +519,6 @@ public class FullScreenGUI extends JFrame {
             }
         }
 
-        updateButtonLabelsForMiniGame();
         updateTextDisplay();
         syncSwanCountdown();
 
@@ -614,8 +534,8 @@ public class FullScreenGUI extends JFrame {
                 String[] options = {"Nuova partita", "Continua a leggere", "Esci"};
                 int choice = JOptionPane.showOptionDialog(this,
                     "HAI COMPLETATO LOST!\n\n" +
-                    "Sei fuggito dall'isola!\n" +
-                    "La mappa DHARMA ti ha riportato a casa!\n\n" +
+                    "L'isola e' scomparsa nella luce viola.\n" +
+                    "La mappa dell'Orchidea ti ha portato fino alla ruota.\n\n" +
                     recordLine +
                     "Grazie per aver giocato!",
                     "VITTORIA!",
@@ -793,7 +713,6 @@ public class FullScreenGUI extends JFrame {
             "Premi AVANTI per continuare...";
         currentTitle = "PARTITA CARICATA";
 
-        updateButtonLabelsForMiniGame();
         updateTextDisplay();
         gamePanel.repaint();
     }
@@ -855,7 +774,7 @@ public class FullScreenGUI extends JFrame {
             return;
         }
 
-        StringBuilder message = new StringBuilder("Migliori fughe dall'isola:\n\n");
+        StringBuilder message = new StringBuilder("Migliori completamenti:\n\n");
         if (records.isEmpty()) {
             message.append("Nessun record salvato.");
         } else {
@@ -1020,20 +939,4 @@ public class FullScreenGUI extends JFrame {
         }
     }
 
-    /**
-     * Punto di ingresso della GUI: imposta il look and feel
-     * di sistema e crea la finestra sull'EDT.
-     * @param args argomenti da riga di comando (non usati)
-     */
-    public static void main(String[] args) {
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception e) {
-            System.out.println("Look and feel di sistema non disponibile: " + e.getMessage());
-        }
-
-        SwingUtilities.invokeLater(() -> {
-            new FullScreenGUI();
-        });
-    }
 }

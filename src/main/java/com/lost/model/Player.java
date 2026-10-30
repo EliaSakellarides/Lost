@@ -93,7 +93,10 @@ public class Player {
         String result = "";
         switch (item.getType()) {
             case CIBO:
-                result = "Mangi " + item.getName() + ". Ti rimette in forze!";
+                // Le bevande si bevono: il verbo segue l'oggetto, non il comando.
+                result = isDrink(item.getName())
+                    ? "Bevi " + item.getName() + ". Ti disseta e ti rimette in forze!"
+                    : "Mangi " + item.getName() + ". Ti rimette in forze!";
                 item.use();
                 break;
             case MEDICINA:
@@ -119,6 +122,13 @@ public class Player {
         }
 
         return result;
+    }
+
+    /** {@return true se l'oggetto di tipo CIBO e' in realta' una bevanda} */
+    private boolean isDrink(String itemName) {
+        String name = itemName.toLowerCase();
+        return name.contains("acqua") || name.contains("bottiglia")
+            || name.contains("whisky") || name.contains("bevanda");
     }
 
     /**

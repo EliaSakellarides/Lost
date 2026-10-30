@@ -2,22 +2,22 @@
 
 Avventura testuale grafica in Java ispirata alla serie TV LOST.
 Il giocatore interpreta un sopravvissuto del volo Oceanic 815, precipitato su un'isola misteriosa.
-L'obiettivo e' recuperare la mappa DHARMA con le coordinate della pista nascosta e fuggire dall'isola.
+L'obiettivo e' sopravvivere ai misteri dell'isola, scoprire le stazioni DHARMA e arrivare fino all'Orchidea.
 
 ## Trama
 
 Il volo Oceanic 815 si spezza in volo e precipita su un'isola del Pacifico.
 Tra relitti fumanti, giungla ostile, il Mostro di Fumo e il gruppo noto come Gli Altri,
 il protagonista deve sopravvivere, esplorare le stazioni DHARMA e risolvere enigmi
-per trovare la mappa con le coordinate della pista di atterraggio nascosta,
-unica chiave per raggiungere un piccolo aereo e lasciare l'isola.
+per trovare la mappa dell'Orchidea, mentre il cargo al largo minaccia di cambiare
+per sempre il destino dei sopravvissuti e dell'isola.
 
 ## Caratteristiche
 
 - 20 capitoli narrativi con scelte semplici e risposte libere
 - 1 minigioco integrato nella storia: tracciamento nella giungla
 - Enigmi semplici basati su oggetti, come la riparazione della radio rotta
-- 8 locazioni esplorabili: Spiaggia dello Schianto, Giungla Oscura, La Botola (Il Cigno), Villaggio degli Altri, Il Tempio, La Roccia Nera, Il Faro, Pista di Atterraggio
+- 8 locazioni esplorabili: Spiaggia dello Schianto, Giungla Oscura, La Botola (Il Cigno), Villaggio degli Altri, Il Tempio, La Roccia Nera, Il Faro, Stazione Orchidea
 - Movimento libero tra le locazioni con `vai nord/sud/est/ovest` (o la direzione da sola)
 - Oggetti chiave da raccogliere davvero: senza la dinamite della Roccia Nera la botola non si apre
 - Parser comandi con alias multilingua (italiano e inglese) e abbreviazioni rapide

@@ -60,12 +60,11 @@ public class JungleTrackingGame implements MiniGame {
                "Devi seguire le tracce del cinghiale!\n" +
                "Cerca un indizio per capire\n" +
                "la DIREZIONE giusta (NORD/SUD/EST/OVEST).\n\n" +
-               "1. Premi ESAMINA oppure ASCOLTA.\n" +
+               "1. Scrivi ESAMINA oppure ASCOLTA.\n" +
                "2. Leggi l'indizio: dira' una direzione precisa.\n" +
-               "3. Premi DIREZIONE e scrivi NORD, SUD, EST o OVEST.\n\n" +
-               "A = Esamina il terreno\n" +
-               "B = Ascolta i suoni\n" +
-               "C = Inserisci la direzione\n\n" +
+               "3. Scrivi DIREZIONE, poi NORD, SUD, EST o OVEST.\n\n" +
+               "Comandi: ESAMINA (il terreno), ASCOLTA (i suoni),\n" +
+               "DIREZIONE (per indicare dove andare).\n\n" +
                "Hai 3 errori massimo prima di perdere la preda!\n" +
                "========================================";
     }
@@ -93,13 +92,13 @@ public class JungleTrackingGame implements MiniGame {
                 return "Ti fermi e tendi l'orecchio...\n\n" + soundClues[currentStep];
             case "C":
                 if (!examinedGround && !listenedSounds) {
-                    return "Prima cerca un indizio: premi ESAMINA o ASCOLTA.\n" +
-                           "Poi premi DIREZIONE e scrivi NORD, SUD, EST o OVEST.";
+                    return "Prima cerca un indizio: scrivi ESAMINA o ASCOLTA.\n" +
+                           "Poi scrivi DIREZIONE e infine NORD, SUD, EST o OVEST.";
                 }
                 waitingForDirection = true;
                 return "In che direzione vai?\nScrivi: NORD, SUD, EST o OVEST";
             default:
-                return "Usa i pulsanti A, B o C!";
+                return "Scrivi ESAMINA, ASCOLTA o DIREZIONE.";
         }
     }
 
@@ -168,11 +167,11 @@ public class JungleTrackingGame implements MiniGame {
                     display += "\n\nIn che direzione vai? (NORD/SUD/EST/OVEST)";
                 } else if (!examinedGround && !listenedSounds) {
                     display += "\n\nCosa fare adesso:\n" +
-                               "1. Premi ESAMINA o ASCOLTA per trovare la direzione.\n" +
-                               "2. Premi DIREZIONE.\n" +
+                               "1. Scrivi ESAMINA o ASCOLTA per trovare la direzione.\n" +
+                               "2. Scrivi DIREZIONE.\n" +
                                "3. Scrivi NORD, SUD, EST o OVEST.";
                 } else {
-                    display += "\n\nHai un indizio. Ora premi DIREZIONE e scrivi la strada giusta.";
+                    display += "\n\nHai un indizio. Ora scrivi DIREZIONE e poi la strada giusta.";
                 }
                 return display;
         }

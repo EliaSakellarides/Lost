@@ -168,14 +168,11 @@ public class IntroSequence {
         currentScene = 3;
         JDialog dialog = scene.createFullScreenDialog();
 
-        // Immagine hostess (caricamento custom per fallback jpg/png)
+        // Immagine hostess
         JPanel imagePanel = new JPanel() {
             private Image hostessImage;
             {
-                hostessImage = SceneBuilder.loadImageFromClasspath("hostess.jpg");
-                if (hostessImage == null) {
-                    hostessImage = SceneBuilder.loadImageFromClasspath("hostess.png");
-                }
+                hostessImage = SceneBuilder.loadImageFromClasspath("hostess.png");
             }
 
             @Override

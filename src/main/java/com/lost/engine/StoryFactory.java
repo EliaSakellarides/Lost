@@ -75,7 +75,7 @@ public final class StoryFactory {
         chapters.add(new Level(
             "cap3_smoke",
             "Il Mostro di Fumo",
-            "GIORNO 1 - LA GIUNGLA\n\n" +
+            "GIORNO 2 - LA GIUNGLA\n\n" +
             "Ti avventuri nella giungla con Jack e Kate.\n" +
             "Trovate la cabina di pilotaggio schiantata tra gli alberi.\n" +
             "Il pilota e' ancora vivo!\n\n" +
@@ -99,7 +99,7 @@ public final class StoryFactory {
         cap4Choices.put("A", "Trasferirsi alle grotte");
         cap4Choices.put("B", "Restare sulla spiaggia");
         cap4Choices.put("C", "Dividere il gruppo");
-        chapters.add(new Level(
+        Level cap4 = new Level(
             "cap4_caves",
             "Le Grotte",
             "GIORNO 3 - EMERGENZA ACQUA\n\n" +
@@ -112,7 +112,11 @@ public final class StoryFactory {
             cap4Choices,
             "C",
             "Dividere il gruppo: alcuni alle grotte per l'acqua, altri sulla spiaggia per i soccorsi!"
-        ));
+        );
+        // Dopo la divisione del gruppo, Jack scopre le medicine sparite:
+        // una mano di blackjack con Sawyer (consuma la Deck of Cards API).
+        cap4.setMiniGameKey("blackjack");
+        chapters.add(cap4);
 
         // CAPITOLO 5: LA CACCIA - Trovare cibo + MINI GIOCO
         Map<String, String> cap5Choices = new HashMap<>();
@@ -125,7 +129,7 @@ public final class StoryFactory {
             "GIORNO 5 - IL CIBO SCARSEGGIA\n\n" +
             "Le provviste dell'aereo sono quasi finite.\n" +
             "Locke ha visto dei CINGHIALI nella giungla.\n" +
-            "Jin sa pescare. Hurley ha trovato alberi di frutta.\n\n" +
+            "C'e' chi sa pescare e Hurley ha trovato alberi di frutta.\n\n" +
             "Servono proteine per sopravvivere a lungo termine.\n\n" +
             "Come procurarsi il cibo?",
             cap5Choices,
@@ -144,7 +148,7 @@ public final class StoryFactory {
             "cap6_hatch",
             "La Botola",
             "GIORNO 8 - LA SCOPERTA DI LOCKE\n\n" +
-            "Locke e Boone hanno trovato qualcosa nella giungla!\n" +
+            "Locke ha trovato qualcosa nella giungla!\n" +
             "Una BOTOLA di metallo sepolta nel terreno.\n\n" +
             "C'è scritto 'QUARANTINE' e un simbolo: DHARMA.\n" +
             "È sigillata, impossibile aprirla a mani nude.\n\n" +
@@ -155,32 +159,32 @@ public final class StoryFactory {
             "Serve qualcosa di potente per aprirla... come degli ESPLOSIVI!"
         ));
 
-        // CAPITOLO 7: LA ROCCIA NERA - Trovare la dinamite nella stiva
-        Map<String, String> cap7Choices = new HashMap<>();
-        cap7Choices.put("A", "Aprire la cassa nella stiva");
-        cap7Choices.put("B", "Lasciare perdere e tornare indietro");
-        cap7Choices.put("C", "Cercare qualcosa sul ponte");
-        chapters.add(new Level(
+        // CAPITOLO 7: LA ROCCIA NERA - Trovare la dinamite nella stiva.
+        // Scena a verbi: ispezionare/aprire la cassa rivela la dinamite.
+        Level cap7 = new Level(
             "cap7_blackrock",
             "La Roccia Nera",
-            "LA NAVE NELLA GIUNGLA\n\n" +
+            "GIORNO 11 - LA NAVE NELLA GIUNGLA\n\n" +
             "Rousseau vi ha parlato della ROCCIA NERA.\n" +
             "Una nave del 1800 arenata nel mezzo dell'isola!\n\n" +
             "Nella stiva senti odore di polvere e salsedine.\n" +
-            "Tra casse marce e catene arrugginite, noti un baule inchiodato.\n\n" +
-            "Locke ti guarda: 'Quello non e' finito qui per caso.'\n" +
-            "Potrebbe esserci proprio l'esplosivo che vi serve per la botola.\n\n" +
-            "Cosa fai?",
-            cap7Choices,
-            "A",
-            "La cosa piu' promettente e' quella cassa chiusa nella stiva."
-        ));
+            "Tra casse marce e catene arrugginite, proprio come\n" +
+            "aveva avvertito Rousseau, noti una CASSA inchiodata.\n\n" +
+            "Locke ti guarda: 'Quella non e' finita qui per caso.'\n\n" +
+            "Cosa fai? Prova a ISPEZIONARE la cassa, o ad APRIRLA.",
+            Arrays.asList(
+                "ispeziona", "ispeziona cassa", "esamina", "esamina cassa",
+                "guarda cassa", "apri", "apri cassa", "apri la cassa",
+                "forza", "scoperchia", "schioda", "scassina", "cassa", "baule"),
+            "Avvicinati alla cassa e aprila: scrivi 'apri cassa'."
+        );
+        chapters.add(cap7);
 
         // CAPITOLO 8: APRIRE LA BOTOLA (azione: serve la dinamite)
         Level cap8 = new Level(
             "cap8_openhatch",
             "Aprire la Botola",
-            "IL MOMENTO DELLA VERITÀ\n\n" +
+            "GIORNO 12 - IL MOMENTO DELLA VERITÀ\n\n" +
             "Siete tornati alla botola.\n" +
             "Locke ti fissa: 'Tocca a te. Sistema la carica.'\n" +
             "Hurley impallidisce vedendo i numeri incisi sul metallo:\n" +
@@ -194,11 +198,7 @@ public final class StoryFactory {
         cap8.setQuickAnswerLabel("USA DINAMITE");
         chapters.add(cap8);
 
-        // CAPITOLO 9: IL CIGNO - Desmond + MINI GIOCO
-        Map<String, String> cap9Choices = new HashMap<>();
-        cap9Choices.put("A", "Premere il pulsante");
-        cap9Choices.put("B", "Non premere");
-        cap9Choices.put("C", "Chiedere spiegazioni");
+        // CAPITOLO 9: IL CIGNO - Desmond. Scena ad azione: premere il pulsante.
         Level cap9 = new Level(
             "cap9_swan",
             "La Stazione Il Cigno",
@@ -213,10 +213,12 @@ public final class StoryFactory {
             "'Si puo' riparare, ma serve alimentazione, antenna e un fusibile sano.'\n\n" +
             "Un timer sta per scadere: 00:01:30\n" +
             "Il computer mostra: 4 8 15 16 23 42\n\n" +
-            "Il timer sta per scadere! Cosa fai?",
-            cap9Choices,
-            "A",
-            "Meglio non rischiare... per ora!"
+            "Il timer lampeggia! Cosa fai? (PREMI il pulsante, o INSERISCI i numeri)",
+            Arrays.asList(
+                "premi", "premi pulsante", "premi il pulsante", "pulsante",
+                "inserisci", "inserisci numeri", "inserisci i numeri",
+                "codice", "esegui", "4 8 15 16 23 42", "numeri"),
+            "Non c'e' tempo per le domande: premi il pulsante!"
         );
         chapters.add(cap9);
 
@@ -225,10 +227,10 @@ public final class StoryFactory {
         cap10Choices.put("A", "Si, dice la verita'");
         cap10Choices.put("B", "No, sta mentendo");
         cap10Choices.put("C", "Non sei sicuro");
-        chapters.add(new Level(
+        Level cap10 = new Level(
             "cap10_henrygale",
             "Il Prigioniero",
-            "UN UOMO NELLA TRAPPOLA\n\n" +
+            "SETTIMANE DOPO - UN UOMO NELLA TRAPPOLA\n\n" +
             "Trovate un uomo catturato nella trappola di Rousseau.\n" +
             "Si presenta con calma:\n\n" +
             "\"Mi chiamo Henry Gale.\n" +
@@ -240,7 +242,9 @@ public final class StoryFactory {
             cap10Choices,
             "B",
             "Henry Gale non esiste. Quest'uomo e' Ben Linus, il leader degli Altri."
-        ));
+        );
+        cap10.addChoiceKeywords("no", "mente", "mentire", "bugia", "bugiardo");
+        chapters.add(cap10);
 
         // CAPITOLO 11: GLI ALTRI - Cattura
         Map<String, String> cap11aChoices = new HashMap<>();
@@ -253,7 +257,8 @@ public final class StoryFactory {
             "CATTURATO!\n\n" +
             "Durante una spedizione, vieni catturato dagli ALTRI!\n" +
             "Ti portano in un villaggio nascosto.\n\n" +
-            "Ben ti guarda con calma - lo stesso uomo del bunker.\n" +
+            "Ben ti guarda con calma: e' Henry Gale, il prigioniero del bunker.\n" +
+            "Non era un naufrago. Era gia' il capo degli Altri.\n\n" +
             "'Sappiamo tutto di te.'\n" +
             "'Sappiamo perche' sei su quest'isola.'\n" +
             "'La domanda e': tu lo sai?'\n\n" +
@@ -263,190 +268,184 @@ public final class StoryFactory {
             "Mai fidarsi degli Altri... cerca un modo per scappare!"
         ));
 
-        // CAPITOLO 11: LA FUGA DAGLI ALTRI
+        // CAPITOLO 12: LA FUGA DAGLI ALTRI
         Map<String, String> cap11Choices = new HashMap<>();
-        cap11Choices.put("A", "Attraverso la giungla");
+        cap11Choices.put("A", "Attraversare la giungla");
         cap11Choices.put("B", "Seguire il fiume");
-        cap11Choices.put("C", "Verso la costa");
+        cap11Choices.put("C", "Tornare verso le case");
         chapters.add(new Level(
             "cap11_escape_others",
             "La Fuga",
             "DEVI SCAPPARE!\n\n" +
             "Riesci a liberarti dalle corde durante la notte.\n" +
-            "Il villaggio è silenzioso, le guardie distratte.\n" +
-            "Ti rifugi tra le mura di un antico TEMPIO ai margini del villaggio.\n\n" +
+            "Il villaggio degli Altri e' troppo ordinato per essere un accampamento:\n" +
+            "case vere, elettricita', dossier, un molo sorvegliato.\n\n" +
+            "Ben lascia che tu veda la via d'uscita, come se facesse parte del piano.\n" +
+            "Un istinto ti dice di evitare il sentiero principale.\n\n" +
             "Da qui vedi tre vie di fuga possibili:\n" +
-            "• La giungla - pericolosa ma diretta\n" +
-            "• Il fiume - più lungo ma facile da seguire\n" +
-            "• La costa - esposto ma familiare\n\n" +
-            "Il Mostro di Fumo è stato visto nella giungla...\n\n" +
+            "- La giungla: breve, ma piena di trappole\n" +
+            "- Il fiume: piu' lungo, ma copre le tracce\n" +
+            "- Le case: vicine, ma controllate dagli Altri\n\n" +
             "Quale strada prendi?",
             cap11Choices,
             "B",
-            "Il fiume ti riporterà al campo... e l'acqua copre le tue tracce!"
+            "Il fiume ti riporta al campo e cancella le tracce lasciate agli Altri."
         ));
 
-        // CAPITOLO 13: LA ZATTERA - Partenza
-        Map<String, String> cap12Choices = new HashMap<>();
-        cap12Choices.put("A", "Partire con la zattera");
-        cap12Choices.put("B", "Restare sull'isola");
-        cap12Choices.put("C", "Aspettare i soccorsi");
-        chapters.add(new Level(
+        // CAPITOLO 13: IL CARGO - riparare e usare il trasmettitore (enigma radio)
+        Level cap12 = new Level(
             "cap12_raft",
-            "La Zattera",
-            "IL PIANO DI MICHAEL\n\n" +
-            "Michael ha costruito una zattera in poche settimane.\n" +
-            "Jin, Sawyer e Walt partiranno con lui.\n\n" +
-            "E' l'unica via concreta per uscire dall'isola.\n" +
-            "L'oceano e' immenso, ma restare non e' piu' un'opzione.\n\n" +
-            "Cosa fai?",
-            cap12Choices,
-            "A",
-            "Meglio rischiare il mare che restare prigionieri sull'isola!"
-        ));
+            "Il Cargo",
+            "MESI DOPO - UNA NAVE AL LARGO\n\n" +
+            "Sulla spiaggia, Sayid posa davanti a te i pezzi recuperati nel Cigno:\n" +
+            "la radio del cockpit, una batteria, un cavo d'antenna e un fusibile.\n" +
+            "'Da soli non captiamo niente. Rimettila in sesto e sentiamo chi c'e' la' fuori.'\n\n" +
+            "Al largo, oltre la barriera dell'isola, e' fermo un CARGO.\n" +
+            "Non e' un aereo di soccorso. Ben fissa l'orizzonte:\n" +
+            "'Non sono qui per voi. Sono qui per me.'\n\n" +
+            "La sequenza che vi perseguita dal Cigno torna tra le scariche:\n" +
+            "4 8 15 16 23 42. Non sembra piu' una coincidenza.\n\n" +
+            "Ripara il trasmettitore e ascolta chi comanda quel cargo.\n" +
+            "(monta i pezzi: 'usa batteria', 'usa cavo', 'usa fusibile', poi 'usa radio')",
+            Arrays.asList("usa radio", "usa trasmettitore", "trasmettitore",
+                "radio", "ascolta", "sintonizza", "trasmetti"),
+            "Monta i pezzi sulla radio: 'usa batteria', 'usa cavo', 'usa fusibile', poi 'usa radio'."
+        );
+        chapters.add(cap12);
 
-        // CAPITOLO 14: IL RAPIMENTO DI WALT
+        // CAPITOLO 14: L'ELICOTTERO - Raggiungere il cargo
         chapters.add(new Level(
-            "cap13_walt",
-            "In Mare Aperto",
-            "NOTTE - OCEANO APERTO\n\n" +
-            "La zattera naviga da ore nel buio.\n" +
-            "Poi una barca si avvicina a tutta velocita'.\n\n" +
-            "\"Avete visto un bambino?\"\n\n" +
-            "Prima che possiate rispondere, sparano.\n" +
-            "La zattera esplode.\n\n" +
-            "Walt viene RAPITO dagli Altri.\n" +
-            "Michael urla il suo nome nel buio.\n" +
-            "Sawyer e' ferito. Siete in acqua.\n\n" +
-            "Come tornate a riva?",
-            Arrays.asList("nuotare", "nuoto", "a nuoto", "nuotiamo", "a"),
-            "L'unica via e' tornare a nuoto verso l'isola."
+            "cap13_helicopter",
+            "L'Elicottero",
+            "SULLA SPIAGGIA\n\n" +
+            "Un elicottero dal cargo atterra vicino al campo.\n" +
+            "Il rotore solleva sabbia, cenere e paura.\n\n" +
+            "Dal cargo arrivano messaggi spezzati: mercenari, ordini militari,\n" +
+            "uomini armati che non cercano naufraghi.\n\n" +
+            "Jack vuole partire subito. Sayid vuole prima controllare il piano di volo.\n" +
+            "Ben dice che l'isola non permettera' una fuga semplice.\n\n" +
+            "L'elicottero puo' portarvi verso la nave, ma il carburante e' poco\n" +
+            "e il cielo sopra l'isola cambia direzione come una bussola impazzita.\n\n" +
+            "Scrivi CONTROLLA ROTTA prima di salire sull'elicottero.",
+            Arrays.asList("controlla rotta", "rotta", "controlla", "verifica rotta", "a"),
+            "Prima del decollo controlla la rotta: il cargo non e' un soccorso pulito."
         ));
 
-        // CAPITOLO 15: I FLASHBACK - Ricordi
+        // CAPITOLO 15: IL CIGNO IMPLOSO - La rotta porta all'Orchidea
         Map<String, String> cap13Choices = new HashMap<>();
-        cap13Choices.put("A", "815");
-        cap13Choices.put("B", "316");
-        cap13Choices.put("C", "777");
+        cap13Choices.put("A", "La Stazione Il Cigno");
+        cap13Choices.put("B", "La Stazione Orchidea");
+        cap13Choices.put("C", "La spiaggia");
         chapters.add(new Level(
             "cap13_flashback",
-            "Flashback",
-            "QUELLA NOTTE... UN SOGNO\n\n" +
-            "Ti ricordi di quando sei salito sull'aereo.\n" +
-            "L'aeroporto di Sydney era affollato.\n" +
-            "L'altoparlante gracchiava l'ultima chiamata per Los Angeles.\n\n" +
-            "Ti svegli di colpo, con una certezza:\n" +
-            "i documenti DHARMA nel bunker nascondono\n" +
-            "piu' risposte di quante ne abbiate trovate.\n\n" +
-            "Nella tasca trovi il biglietto sgualcito: OCEANIC 8_5.\n" +
-            "La cifra di mezzo e' illeggibile... ma la somma dei Numeri e' 108.\n\n" +
-            "Qual era il numero del volo Oceanic?",
+            "Coordinate DHARMA",
+            "IL CRATERE DEL CIGNO\n\n" +
+            "Tornate al punto in cui la botola ha cambiato tutto.\n" +
+            "Il Cigno non e' piu' un rifugio: il failsafe lo ha lasciato imploso,\n" +
+            "ridotto a un cratere magnetico e a un odore di metallo bruciato.\n\n" +
+            "Con la rotta dell'elicottero e le carte salvate dal bunker,\n" +
+            "Sayid riconosce\n" +
+            "un riferimento alla stazione che studia il tempo e l'energia dell'isola.\n\n" +
+            "Ben si irrigidisce appena sente il nome.\n" +
+            "'Se i mercenari trovano quel posto, l'isola e' perduta.'\n\n" +
+            "Quale stazione DHARMA dovete raggiungere?",
             cap13Choices,
-            "A",
-            "Oceanic Flight 815!"
+            "B",
+            "L'Orchidea e' la stazione legata all'energia nascosta dell'isola."
         ));
 
-        // CAPITOLO 14: LA SCOPERTA DELLA MAPPA
+        // CAPITOLO 16: LA MAPPA PER L'ORCHIDEA
         Level cap14 = new Level(
             "cap14_map",
-            "La Scoperta",
-            "NEL BUNKER DHARMA...\n\n" +
-            "Esplori la stazione Il Cigno più a fondo.\n" +
-            "Trovi una stanza segreta dietro una parete!\n\n" +
-            "All'interno... documenti DHARMA!\n" +
-            "Tra le cartelle trovi una MAPPA con coordinate scritte a mano.\n\n" +
-            "'COORDINATE: PISTA DI ATTERRAGGIO HYDRA'\n" +
-            "'Per emergenze. Aereo funzionante.'\n\n" +
-            "C'è un AEREO nascosto sull'isola!\n\n" +
-            "Premi PRENDI per recuperare la mappa.",
-            Arrays.asList("prendi", "raccogli", "ok", "si", "a"),
-            "Prendi la MAPPA: e' la tua via di fuga."
+            "La Mappa",
+            "NEL VILLAGGIO DEGLI ALTRI\n\n" +
+            "La fuga non basta piu'. Il cargo ha mandato uomini armati sull'isola.\n" +
+            "Ben apre una stanza nascosta dietro una libreria e tira fuori una mappa DHARMA.\n\n" +
+            "La linea porta a una serra abbandonata: L'ORCHIDEA.\n" +
+            "Sotto quella copertura, dice Ben, c'e' qualcosa che non va aperto\n" +
+            "a meno che non resti nessuna altra scelta.\n\n" +
+            "Dalla radio arriva un ultimo avviso: l'elicottero puo' portare via pochi sopravvissuti.\n" +
+            "Il cargo, intanto, e' una bomba in attesa.\n\n" +
+            "Scrivi PRENDI per recuperare la mappa dell'Orchidea.",
+            Arrays.asList("prendi", "prendi mappa", "raccogli", "ok", "si", "a"),
+            "Prendi la mappa: l'Orchidea e' l'unico punto che Ben teme davvero."
         );
         cap14.setQuickAnswerLabel("PRENDI");
         chapters.add(cap14);
 
-        // CAPITOLO 15: LA PISTA NASCOSTA
+        // CAPITOLO 17: LA SERRA DELL'ORCHIDEA
         Map<String, String> cap15Choices = new HashMap<>();
-        cap15Choices.put("A", "Andare subito");
-        cap15Choices.put("B", "Prepararsi bene");
-        cap15Choices.put("C", "Portare tutti");
+        cap15Choices.put("A", "Entrare dalla porta principale");
+        cap15Choices.put("B", "Cercare il livello sotterraneo");
+        cap15Choices.put("C", "Aspettare il cargo");
         chapters.add(new Level(
             "cap15_runway",
-            "La Pista Nascosta",
-            "LA SPERANZA!\n\n" +
-            "Segui le coordinate della mappa.\n" +
-            "Attraversi territori pericolosi.\n" +
-            "Raggiungi il vecchio FARO sulla scogliera e da lassu' scruti la costa.\n" +
-            "Il Mostro di Fumo ruggisce in lontananza.\n\n" +
-            "La radio riparata puo' confermare il segnale, ma la mappa basta per orientarti.\n" +
-            "Portare tutto il gruppo adesso sarebbe troppo rischioso.\n\n" +
-            "Ma finalmente... LA VEDI!\n" +
-            "Una pista di atterraggio nascosta!\n" +
-            "E un piccolo AEREO Cessna sotto un telo!\n\n" +
+            "L'Orchidea",
+            "LA SERRA ABBANDONATA\n\n" +
+            "La mappa porta a una serra piena di polvere e vasi morti.\n" +
+            "Sembra un altro esperimento agricolo DHARMA, ma Ben non guarda le piante:\n" +
+            "cerca un pannello nascosto nel pavimento.\n\n" +
+            "Sopra di voi l'elicottero torna verso il cargo con poco carburante.\n" +
+            "In lontananza, esplosioni scuotono la giungla.\n\n" +
+            "La vera stazione e' sotto la serra.\n" +
             "Come procedi?",
             cap15Choices,
             "B",
-            "Meglio prepararsi: andare subito o portare tutti metterebbe il gruppo in pericolo."
+            "L'Orchidea non e' la serra: il suo cuore e' nel livello sotterraneo."
         ));
 
-        // CAPITOLO 16: PREPARAZIONE AL VOLO
-        Map<String, String> cap16Choices = new HashMap<>();
-        cap16Choices.put("A", "Controllare carburante, motore e comandi");
-        cap16Choices.put("B", "Decollare subito");
-        cap16Choices.put("C", "Aspettare ancora");
+        // CAPITOLO 18: LA CAMERA FREDDA - scena ad azione (scendi)
         chapters.add(new Level(
             "cap16_prep",
-            "Preparazione al Volo",
-            "L'AEREO!\n\n" +
-            "È un Cessna 172, danneggiato ma riparabile.\n" +
-            "Trovate carburante, una cassetta degli attrezzi e un vecchio manuale.\n\n" +
-            "Il sole sta calando e la giungla non restera' silenziosa a lungo.\n" +
-            "Serve una preparazione semplice ma fatta bene.\n\n" +
-            "Prima di partire, cosa fai?",
-            cap16Choices,
-            "A",
-            "Prima di decollare bisogna controllare carburante, motore e comandi."
+            "Sotto l'Orchidea",
+            "IL LIVELLO NASCOSTO\n\n" +
+            "L'ascensore scende sotto la serra e si apre su una camera gelida.\n" +
+            "Vecchi macchinari DHARMA tremano attorno a una cavita' di pietra.\n\n" +
+            "Ben sa esattamente dove andare.\n" +
+            "Locke capisce troppo tardi che questo non e' un piano di fuga:\n" +
+            "e' un modo per spostare l'isola prima che i mercenari la prendano.\n\n" +
+            "Prima che i mercenari arrivino, devi aiutare Ben a raggiungere la camera della ruota.\n" +
+            "Cosa fai? (SCENDI nella camera fredda)",
+            Arrays.asList(
+                "scendi", "scendi camera", "camera fredda",
+                "entra", "entra camera", "ascensore",
+                "vai giu", "vai giu'", "raggiungi camera"),
+            "Scendi nella camera fredda: la ruota e' sotto l'Orchidea."
         ));
 
-        // CAPITOLO 17: LA FUGA FINALE
-        Map<String, String> cap17Choices = new HashMap<>();
-        cap17Choices.put("A", "Decollare ORA!");
-        cap17Choices.put("B", "Aspettare gli altri");
-        cap17Choices.put("C", "Tornare indietro");
+        // CAPITOLO 19: LA RUOTA - scena ad azione (gira)
         chapters.add(new Level(
             "cap17_escape",
-            "Il Decollo",
-            "IL MOMENTO È ARRIVATO!\n\n" +
-            "Il motore si accende! L'elica gira!\n" +
-            "Ma qualcosa non va...\n\n" +
-            "Il MOSTRO DI FUMO appare dalla giungla!\n" +
-            "Gli ALTRI corrono verso la pista!\n" +
-            "Ben grida: 'NON PUOI ANDARTENE!'\n\n" +
-            "Gli altri sopravvissuti sono nascosti al sicuro. Se aspetti, perdi l'unica finestra.\n" +
-            "Partire ora puo' permetterti di tornare con soccorsi veri.\n\n" +
-            "Hai solo pochi secondi per decidere!\n\n" +
-            "Cosa fai?",
-            cap17Choices,
-            "A",
-            "Non c'è tempo! DECOLLA!"
+            "La Ruota",
+            "LA RUOTA CONGELATA\n\n" +
+            "Dietro la parete di ghiaccio c'e' una ruota antica, incastrata nella pietra.\n" +
+            "Ben appoggia le mani sul meccanismo.\n\n" +
+            "Sopra di voi il cargo esplode.\n" +
+            "L'elicottero resta sospeso sull'oceano, lontano dall'isola.\n" +
+            "Il cielo diventa bianco, poi viola.\n\n" +
+            "Ben sussurra: 'Chi muove l'isola non puo' tornare indietro.'\n\n" +
+            "Hai solo pochi secondi. Cosa fai? (AIUTA Ben a girare la ruota)",
+            Arrays.asList(
+                "aiuta", "aiuta ben", "gira", "gira ruota", "ruota", "spingi",
+                "muovi ruota", "attiva ruota", "aziona", "a"),
+            "Aiuta Ben a girare la ruota: e' l'unico modo per proteggere l'isola."
         ));
 
-        // CAPITOLO 18: LIBERTÀ - FINALE
+        // CAPITOLO 20: L'ISOLA SI SPOSTA - FINALE
         Level cap18 = new Level(
             "cap18_freedom",
-            "Libertà",
-            "CE L'HAI FATTA!\n\n" +
-            "L'aereo decolla, lasciandoti alle spalle l'isola.\n" +
-            "Il Mostro di Fumo ruggisce impotente sotto di te.\n" +
-            "Gli Altri diventano puntini sulla pista.\n\n" +
-            "Sotto di te, l'isola diventa sempre più piccola...\n" +
-            "Finché non scompare all'orizzonte.\n\n" +
-            "L'oceano infinito si stende davanti a te.\n" +
-            "Sei LIBERO. Finalmente LIBERO!\n\n" +
-            "Ce l'hai fatta davvero.\n\n" +
-            "Premi FINE per concludere.",
+            "Luce Viola",
+            "L'ISOLA SI SPOSTA\n\n" +
+            "La ruota cede con un gemito metallico.\n" +
+            "Una luce viola attraversa la giungla, la spiaggia, il villaggio degli Altri,\n" +
+            "la Botola ormai implosa e la Roccia Nera nascosta tra gli alberi.\n\n" +
+            "Per chi e' sull'elicottero, l'isola scompare dall'oceano in un lampo.\n" +
+            "Per chi resta, il tempo si spezza e tutto ricomincia da un punto diverso.\n\n" +
+            "Non e' una fuga semplice. E' la fine di un capitolo:\n" +
+            "il cargo e' perduto, Ben e' fuori dall'isola, e i superstiti sono divisi.\n\n" +
+            "Scrivi FINE per concludere.",
             Arrays.asList("fine", "finito", "ok", "si", "a"),
-            "È finita... o forse no?"
+            "La quarta stagione finisce con l'isola che scompare. La storia no."
         );
         cap18.setQuickAnswerLabel("FINE");
         chapters.add(cap18);

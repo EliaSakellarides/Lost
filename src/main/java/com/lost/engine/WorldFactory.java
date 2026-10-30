@@ -66,10 +66,10 @@ public final class WorldFactory {
             "Jacob usava questo posto per osservare i candidati.");
 
         // PISTA
-        Room pista = new Room("pista", "Pista di Atterraggio",
-            "Una pista nascosta tra le palme! " +
-            "C'è un piccolo aereo Cessna parzialmente coperto. " +
-            "Con le giuste istruzioni... potresti farlo volare.");
+        Room pista = new Room("pista", "La Stazione Orchidea",
+            "Una vecchia serra DHARMA nascosta tra le palme. " +
+            "Sotto il pavimento c'è un livello sotterraneo freddo e impossibile. " +
+            "Ben sostiene che da qui si possa spostare l'isola.");
 
         // Connessioni
         spiaggia.setExit("nord", giungla);
@@ -129,7 +129,7 @@ public final class WorldFactory {
         faro.addItem(new Item("Bussola", "Una vecchia bussola che punta sempre a nord", true,
             Item.ItemType.STRUMENTO, -1));
 
-        // La mappa della pista Hydra viene consegnata nel capitolo La Scoperta
+        // La mappa dell'Orchidea viene consegnata nel capitolo La Mappa
 
         return allRooms;
     }

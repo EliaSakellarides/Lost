@@ -9,7 +9,7 @@ import javax.swing.*;
  * Lost - Avventura Grafica sull'Isola
  *
  * Gioco testuale ispirato a LOST (la serie TV)
- * Trova la mappa della pista nascosta per fuggire dall'isola!
+ * Trova la mappa dell'Orchidea e scopri come Ben protegge l'isola!
  *
  * @author Elia Sakellarides
  * @version 1.0

@@ -174,7 +174,7 @@ public class FullScreenRenderer {
 
         // === ISTRUZIONI ===
         g.setFont(GameFonts.retroPlain(15f));
-        String instructions = "[A/B/C] Scegli | [INVIO] Avanti";
+        String instructions = "[scrivi] Scegli | [INVIO] Avanti";
         FontMetrics fm = g.getFontMetrics();
         int instWidth = fm.stringWidth(instructions);
         g.setColor(new Color(120, 120, 120));

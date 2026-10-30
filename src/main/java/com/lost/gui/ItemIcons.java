@@ -36,7 +36,7 @@ final class ItemIcons {
         {"dinamite",      "icon_dinamite.png"},
         {"bussola",       "icon_bussola.png"},
         {"diario",        "icon_diario.png"},
-        {"pista",         "icon_mappa_pista.png"},
+        {"orchidea",      "icon_mappa_pista.png"},
         {"mappa",         "icon_mappa_dharma.png"},
         {"kit",           "icon_kit.png"},
         {"medico",        "icon_kit.png"},

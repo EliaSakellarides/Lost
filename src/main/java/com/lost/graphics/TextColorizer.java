@@ -25,7 +25,7 @@ public final class TextColorizer {
     private static final String RED_LIGHT = "#FF8888";
 
     // Parole chiave
-    private static final String[] GOLD_KEYWORDS = {"MAPPA", "DHARMA", "LOST", "JACOB", "HYDRA"};
+    private static final String[] GOLD_KEYWORDS = {"MAPPA", "DHARMA", "LOST", "JACOB", "ORCHIDEA"};
     private static final String[] RED_KEYWORDS = {"MOSTRO", "FUMO", "BOOM"};
 
     // Pattern per dialoghi tra virgolette

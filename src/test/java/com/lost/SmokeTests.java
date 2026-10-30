@@ -1,7 +1,11 @@
 package com.lost;
 
+import com.lost.cards.LocalCardSource;
 import com.lost.engine.GameEngine;
+import com.lost.engine.Level;
 import com.lost.graphics.PixelArtManager;
+import com.lost.minigames.BlackjackGame;
+import com.lost.minigames.MiniGameState;
 import com.lost.model.Item;
 import com.lost.records.GameRecord;
 import com.lost.records.RecordRepository;
@@ -14,7 +18,9 @@ import com.lost.socket.DharmaRadioServer;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.Socket;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class SmokeTests {
     private static int passed = 0;
@@ -26,8 +32,14 @@ public class SmokeTests {
         run("mappatura immagini capitoli", SmokeTests::testChapterImagesExist);
         run("timer dinamite", SmokeTests::testDynamiteTimerTriggersExplosion);
         run("enigma radio riparabile", SmokeTests::testRadioRepairPuzzle);
-        run("scelte multiple esatte", SmokeTests::testMultipleChoiceRequiresExactOption);
+        run("scelte scritte (no A/B/C)", SmokeTests::testTypedChoiceAnswer);
+        run("parole chiave delle scelte", SmokeTests::testChoiceKeywordMatching);
         run("movimento e dinamite alla botola", SmokeTests::testMovementAndDynamiteGating);
+        run("minigioco a parole (esamina/direzione)", SmokeTests::testMiniGameTypedVerbs);
+        run("blackjack offline si risolve", SmokeTests::testBlackjackOfflineResolves);
+        run("pezzi radio consegnati davvero", SmokeTests::testRadioComponentsActuallyDelivered);
+        run("dinamite esplosa non riutilizzabile", SmokeTests::testExplodedDynamiteIsConsumed);
+        run("partita completa a parole/verbi", SmokeTests::testFullPlaythroughTypedVerbs);
         run("salto minigioco avanza", SmokeTests::testMiniGameSkipAdvancesChapter);
         run("la scoperta accetta prendi", SmokeTests::testLaScopertaAcceptsBarePrendi);
         run("mappa ottenuta solo alla scoperta", SmokeTests::testMapAwardedOnlyAfterLaScoperta);
@@ -79,7 +91,7 @@ public class SmokeTests {
             "cap11_others",
             "cap11_escape_others",
             "cap12_raft",
-            "cap13_walt",
+            "cap13_helicopter",
             "cap13_flashback",
             "cap14_map",
             "cap15_runway",
@@ -149,7 +161,7 @@ public class SmokeTests {
         assertTrue(engine.getPlayer().hasItem("trasmettitore"), "trasmettitore mancante");
 
         String message = engine.processCommand("usa trasmettitore");
-        assertContains(message, "Hydra");
+        assertContains(message, "Orchidea");
         assertTrue(engine.isRadioMessageReceived(), "messaggio radio non registrato");
 
         GameState serialized = GameConverter.fromJson(
@@ -190,23 +202,68 @@ public class SmokeTests {
         assertFalse(engine.isLoadedFromSave(), "una partita nuova deve valere per i record");
     }
 
-    private static void testMultipleChoiceRequiresExactOption() {
+    private static void testChoiceKeywordMatching() {
+        // Scelta semplice: la parola distintiva della scelta giusta viene accettata.
+        Map<String, String> c1 = new LinkedHashMap<>();
+        c1.put("A", "Accendere un fuoco");
+        c1.put("B", "Costruire un riparo");
+        c1.put("C", "Esplorare i dintorni");
+        Level fuoco = new Level("t1", "T1", "?", c1, "A", "h");
+        assertTrue(fuoco.checkAnswer("fuoco"), "parola chiave della scelta giusta");
+        assertTrue(fuoco.checkAnswer("accendere un fuoco"), "testo completo della scelta giusta");
+        assertTrue(fuoco.checkAnswer("a"), "lettera esatta come scorciatoia");
+        assertFalse(fuoco.checkAnswer("riparo"), "parola di una scelta sbagliata");
+        assertFalse(fuoco.checkAnswer("banana"), "parola non pertinente");
+
+        // Caso ambiguo: "premere" e' in A e in B, quindi non basta; serve "pulsante".
+        Map<String, String> c2 = new LinkedHashMap<>();
+        c2.put("A", "Premere il pulsante");
+        c2.put("B", "Non premere");
+        c2.put("C", "Chiedere spiegazioni");
+        Level pulsante = new Level("t2", "T2", "?", c2, "A", "h");
+        assertTrue(pulsante.checkAnswer("pulsante"), "parola distintiva non ambigua");
+        assertFalse(pulsante.checkAnswer("premere"), "parola ambigua condivisa con un'altra scelta");
+        assertFalse(pulsante.checkAnswer("non premere"), "scelta sbagliata non deve passare");
+
+        // Parole chiave extra esplicite (es. cap. Henry Gale).
+        Map<String, String> c3 = new LinkedHashMap<>();
+        c3.put("A", "Si, dice la verita'");
+        c3.put("B", "No, sta mentendo");
+        c3.put("C", "Non sei sicuro");
+        Level gale = new Level("t3", "T3", "?", c3, "B", "h");
+        gale.addChoiceKeywords("no", "mente", "bugia");
+        assertTrue(gale.checkAnswer("no"), "parola chiave extra breve");
+        assertTrue(gale.checkAnswer("mente"), "parola chiave extra");
+        assertTrue(gale.checkAnswer("mentendo"), "parola distintiva della scelta giusta");
+        assertFalse(gale.checkAnswer("verita"), "parola di una scelta sbagliata");
+    }
+
+    private static void testTypedChoiceAnswer() {
         GameEngine engine = new GameEngine();
         engine.getAudioManager().toggleMusic();
         engine.initializeGame("Hurley");
-        engine.forceStartFirstChapter();
+        String firstChapter = engine.forceStartFirstChapter();
 
-        String response = engine.processCommand("banana");
+        // Le scelte non si premono piu' con A/B/C: si scrivono.
+        assertFalse(firstChapter.contains("Premi A, B o C"),
+            "le scene non devono piu' chiedere di premere A, B o C");
+        assertContains(firstChapter, "scrivi la tua scelta");
 
-        assertFalse(response.contains("Risposta sbagliata"),
-            "un comando sconosciuto non deve contare come risposta sbagliata");
-        assertContains(response, "A, B o C");
-        assertEquals(1, engine.getCurrentChapterNumber(), "capitolo dopo input sconosciuto");
-        assertEquals("La Prima Notte", engine.getCurrentChapterTitle(), "titolo dopo input sconosciuto");
+        // Una parola non pertinente vale come risposta sbagliata, ma il
+        // suggerimento (che svelerebbe la soluzione) arriva solo dalla seconda.
+        String wrong = engine.processCommand("banana");
+        assertContains(wrong, "Non e' la scelta giusta");
+        assertFalse(wrong.contains("Il fuoco tiene lontani"),
+            "il primo errore non deve rivelare la soluzione");
+        String wrongAgain = engine.processCommand("banana");
+        assertContains(wrongAgain, "Il fuoco tiene lontani");
+        assertEquals(1, engine.getCurrentChapterNumber(), "capitolo dopo risposta sbagliata");
+        assertEquals("La Prima Notte", engine.getCurrentChapterTitle(), "titolo dopo risposta sbagliata");
 
-        String wrongChoice = engine.processCommand("B");
-        assertContains(wrongChoice, "Risposta sbagliata");
-        assertEquals(1, engine.getCurrentChapterNumber(), "capitolo dopo scelta errata");
+        // Scrivendo una parola chiave della scelta giusta ("Accendere un fuoco") si avanza.
+        String right = engine.processCommand("fuoco");
+        assertContains(right, "CORRETTO");
+        assertEquals(2, engine.getCurrentChapterNumber(), "capitolo dopo risposta corretta scritta");
     }
 
     private static void testDharmaRadioBroadcast() throws Exception {
@@ -269,7 +326,7 @@ public class SmokeTests {
         assertContains(engine.processCommand("salta"), "saltato");
         engine.processCommand("avanti");
         answerAndContinue(engine, "C");
-        assertContains(engine.processCommand("A"), "DINAMITE");
+        assertContains(engine.processCommand("apri cassa"), "DINAMITE");
         engine.processCommand("prendi dinamite");
         engine.processCommand("avanti");
         assertContains(engine.processCommand("usa dinamite"), "APERTA");
@@ -285,7 +342,7 @@ public class SmokeTests {
     private static void testMapNotLostWhenInventoryFull() {
         GameEngine engine = newStartedEngine("Desmond");
         advanceToLaScoperta(engine);
-        assertEquals("La Scoperta", engine.getCurrentChapterTitle(), "capitolo prima della mappa");
+        assertEquals("La Mappa", engine.getCurrentChapterTitle(), "capitolo prima della mappa");
 
         // Riempio l'inventario a 10 oggetti
         while (engine.getPlayer().getInventory().size() < 10) {
@@ -297,14 +354,14 @@ public class SmokeTests {
         // Con l'inventario pieno la mappa NON va presa e il capitolo NON avanza
         String pieno = engine.processCommand("prendi");
         assertContains(pieno, "mani piene");
-        assertEquals("La Scoperta", engine.getCurrentChapterTitle(), "il capitolo non deve avanzare");
-        assertFalse(engine.getPlayer().hasItem("Mappa della pista Hydra"), "mappa non deve essere presa");
+        assertEquals("La Mappa", engine.getCurrentChapterTitle(), "il capitolo non deve avanzare");
+        assertFalse(engine.getPlayer().hasItem("Mappa dell'Orchidea"), "mappa non deve essere presa");
 
         // Dopo aver liberato spazio, la mappa si recupera e il capitolo avanza
         engine.processCommand("lascia Zavorra9");
         assertContains(engine.processCommand("prendi"), "recuperato la mappa");
-        assertTrue(engine.getPlayer().hasItem("Mappa della pista Hydra"), "mappa recuperata");
-        assertEquals("La Pista Nascosta", engine.getCurrentChapterTitle(), "capitolo avanzato");
+        assertTrue(engine.getPlayer().hasItem("Mappa dell'Orchidea"), "mappa recuperata");
+        assertEquals("L'Orchidea", engine.getCurrentChapterTitle(), "capitolo avanzato");
     }
 
     private static void testMovementAndDynamiteGating() {
@@ -318,8 +375,8 @@ public class SmokeTests {
         engine.processCommand("avanti");
         answerAndContinue(engine, "C");
 
-        // cap7: apre la cassa ma NON raccoglie la dinamite
-        assertContains(engine.processCommand("A"), "DINAMITE");
+        // cap7: ispezionare la cassa (verbo) rivela la dinamite ma NON la raccoglie
+        assertContains(engine.processCommand("ispeziona cassa"), "DINAMITE");
         engine.processCommand("avanti");
         assertEquals("Aprire la Botola", engine.getCurrentChapterTitle(), "capitolo botola");
 
@@ -344,6 +401,59 @@ public class SmokeTests {
         engine.processCommand("avanti");
         assertEquals("La Stazione Il Cigno", engine.getCurrentChapterTitle(), "capitolo dopo la botola");
         assertFalse(engine.getPlayer().hasItem("dinamite"), "la dinamite va consumata");
+    }
+
+    private static void testFullPlaythroughTypedVerbs() {
+        GameEngine engine = newStartedEngine("Jack");
+        advanceToLaScoperta(engine); // cap14 "La Mappa"
+
+        // cap14: raccogli la mappa
+        assertContains(engine.processCommand("prendi"), "recuperato la mappa");
+        engine.processCommand("avanti");
+
+        // cap15: scelta scritta a elenco
+        assertContains(engine.processCommand("sotterraneo"), "CORRETTO");
+        engine.processCommand("avanti");
+
+        // cap16: scena ad azione -> scendi sotto l'Orchidea
+        assertContains(engine.processCommand("scendi"), "CORRETTO");
+        engine.processCommand("avanti");
+
+        // cap17: scena ad azione -> gira la ruota
+        assertContains(engine.processCommand("gira ruota"), "CORRETTO");
+        engine.processCommand("avanti");
+
+        // cap18: finale -> fine
+        engine.processCommand("fine");
+        assertTrue(engine.isGameWon(), "la partita completata a parole deve risultare vinta");
+    }
+
+    private static void testMiniGameTypedVerbs() {
+        GameEngine engine = new GameEngine();
+        engine.getAudioManager().toggleMusic();
+        engine.initializeGame("Jack");
+        engine.forceStartFirstChapter();
+
+        // Si avanza scrivendo le parole chiave delle scelte, non premendo A/B/C.
+        answerAndContinue(engine, "fuoco");     // cap1: Accendere un fuoco
+        answerAndContinue(engine, "48");        // cap2: 48
+        answerAndContinue(engine, "immobile");  // cap3: Resta immobile
+        answerAndContinue(engine, "dividere");  // cap4: Dividere il gruppo
+
+        // cap5: la risposta giusta avvia il minigioco.
+        String start = engine.processCommand("cacciare");
+        assertContains(start, "MINI GIOCO");
+        assertTrue(engine.hasMiniGameActive(), "minigioco attivo");
+
+        // Il minigioco si gioca scrivendo i verbi (esamina/direzione), non A/B/C.
+        String clue = engine.processCommand("esamina");
+        assertContains(clue, "NORD");
+        engine.processCommand("direzione");
+        String won = engine.processCommand("nord");
+        assertContains(won, "PRESO");
+
+        engine.processCommand("avanti");
+        assertEquals(6, engine.getCurrentChapterNumber(), "capitolo dopo minigioco vinto a parole");
     }
 
     private static void testMiniGameSkipAdvancesChapter() {
@@ -372,7 +482,7 @@ public class SmokeTests {
         GameEngine engine = newStartedEngine("Desmond");
         advanceToLaScoperta(engine);
 
-        assertEquals("La Scoperta", engine.getCurrentChapterTitle(), "capitolo prima di prendi");
+        assertEquals("La Mappa", engine.getCurrentChapterTitle(), "capitolo prima di prendi");
 
         String wrong = engine.processCommand("banana");
         assertFalse(wrong.contains("CORRETTO"),
@@ -380,23 +490,23 @@ public class SmokeTests {
 
         // Anche "prendi mappa" (con target) deve raccogliere, non dare "sbagliata"
         assertContains(engine.processCommand("prendi mappa"), "Hai recuperato la mappa");
-        assertTrue(engine.getPlayer().hasItem("Mappa della pista Hydra"), "mappa presa con 'prendi mappa'");
-        assertEquals("La Pista Nascosta", engine.getCurrentChapterTitle(), "capitolo dopo La Scoperta");
+        assertTrue(engine.getPlayer().hasItem("Mappa dell'Orchidea"), "mappa presa con 'prendi mappa'");
+        assertEquals("L'Orchidea", engine.getCurrentChapterTitle(), "capitolo dopo La Mappa");
     }
 
     private static void testMapAwardedOnlyAfterLaScoperta() {
         GameEngine engine = newStartedEngine("Charlie");
         advanceToFlashback(engine);
 
-        assertEquals("Flashback", engine.getCurrentChapterTitle(), "capitolo flashback");
-        assertFalse(engine.getPlayer().hasItem("Mappa della pista Hydra"), "mappa ottenuta troppo presto");
+        assertEquals("Coordinate DHARMA", engine.getCurrentChapterTitle(), "capitolo coordinate");
+        assertFalse(engine.getPlayer().hasItem("Mappa dell'Orchidea"), "mappa ottenuta troppo presto");
 
-        answerAndContinue(engine, "A");
-        assertEquals("La Scoperta", engine.getCurrentChapterTitle(), "capitolo scoperta");
-        assertFalse(engine.getPlayer().hasItem("Mappa della pista Hydra"), "mappa ottenuta prima di prenderla");
+        answerAndContinue(engine, "Orchidea");
+        assertEquals("La Mappa", engine.getCurrentChapterTitle(), "capitolo mappa");
+        assertFalse(engine.getPlayer().hasItem("Mappa dell'Orchidea"), "mappa ottenuta prima di prenderla");
 
         assertContains(engine.processCommand("prendi"), "Hai recuperato la mappa");
-        assertTrue(engine.getPlayer().hasItem("Mappa della pista Hydra"), "mappa non ottenuta alla scoperta");
+        assertTrue(engine.getPlayer().hasItem("Mappa dell'Orchidea"), "mappa non ottenuta alla scoperta");
     }
 
     private static void testStatusDayTracksNarrativeDay() {
@@ -448,7 +558,77 @@ public class SmokeTests {
     private static void answerAndContinue(GameEngine engine, String answer) {
         String response = engine.processCommand(answer);
         assertContains(response, "CORRETTO");
+        // Se la risposta avvia un minigioco (es. il blackjack del cap4), lo saltiamo
+        // per proseguire la storia: i singoli minigiochi hanno test dedicati.
+        if (engine.hasMiniGameActive()) {
+            engine.processCommand("salta");
+        }
         engine.processCommand("avanti");
+    }
+
+    // Una carica lasciata a terra ed esplosa deve bruciare: altrimenti si
+    // potrebbe raccogliere la stessa dinamite all'infinito.
+    private static void testExplodedDynamiteIsConsumed() {
+        GameEngine engine = newStartedEngine("Locke");
+        engine.processCommand("vai nord");
+        engine.processCommand("vai ovest");
+        assertContains(engine.processCommand("prendi dinamite"), "Dinamite");
+        assertContains(engine.processCommand("attiva dinamite"), "INNESCATO");
+        assertContains(engine.processCommand("lascia dinamite"), "Dinamite");
+
+        boolean esplosa = false;
+        for (int turno = 0; turno < 8 && !esplosa; turno++) {
+            esplosa = engine.processCommand("guarda").contains("BOOM");
+        }
+        assertTrue(esplosa, "la dinamite lasciata a terra deve esplodere");
+        assertContains(engine.processCommand("prendi dinamite"), "Non vedo");
+    }
+
+    // Il Cigno deve consegnare i pezzi mancanti anche se il giocatore ha gia'
+    // raccolto la radio da solo nella giungla: il testo non deve promettere
+    // oggetti che non finiscono nell'inventario.
+    private static void testRadioComponentsActuallyDelivered() {
+        GameEngine engine = newStartedEngine("Sayid");
+
+        // Raccolgo la radio prima che la storia me la dia.
+        engine.processCommand("vai nord");
+        assertContains(engine.processCommand("prendi radio"), "Radio danneggiata");
+        engine.processCommand("vai sud");
+
+        advanceToSwan(engine);
+        engine.processCommand("premi pulsante");
+
+        for (String pezzo : new String[]{"Radio danneggiata", "Batteria DHARMA", "Cavo antenna", "Fusibile"}) {
+            assertTrue(engine.getPlayer().hasItem(pezzo), "pezzo radio mancante: " + pezzo);
+        }
+    }
+
+    // Porta la partita fino al superamento del capitolo 9 (La Stazione Il Cigno).
+    private static void advanceToSwan(GameEngine engine) {
+        answerAndContinue(engine, "A");
+        answerAndContinue(engine, "A");
+        answerAndContinue(engine, "B");
+        answerAndContinue(engine, "C");
+        assertContains(engine.processCommand("A"), "MINI GIOCO");
+        assertContains(engine.processCommand("salta"), "saltato");
+        engine.processCommand("avanti");
+        answerAndContinue(engine, "C");
+        assertContains(engine.processCommand("apri cassa"), "DINAMITE");
+        engine.processCommand("prendi dinamite");
+        engine.processCommand("avanti");
+        assertContains(engine.processCommand("usa dinamite"), "APERTA");
+        engine.processCommand("avanti");
+    }
+
+    private static void testBlackjackOfflineResolves() {
+        BlackjackGame game = new BlackjackGame(new LocalCardSource());
+        game.reset();
+        assertFalse(game.isOnline(), "in test il blackjack usa il mazzo locale");
+        // Mi fermo subito: la mano deve risolversi (vinta o persa), senza errori.
+        game.handleTextInput("stai");
+        MiniGameState state = game.getState();
+        assertTrue(state == MiniGameState.WON || state == MiniGameState.LOST,
+            "la mano di blackjack deve concludersi");
     }
 
     private static GameEngine newStartedEngine(String playerName) {
@@ -471,8 +651,8 @@ public class SmokeTests {
 
         answerAndContinue(engine, "C");
 
-        // cap7: la cassa rivela la dinamite, va raccolta prima di proseguire
-        assertContains(engine.processCommand("A"), "DINAMITE");
+        // cap7: aprire la cassa rivela la dinamite, va raccolta prima di proseguire
+        assertContains(engine.processCommand("apri cassa"), "DINAMITE");
         assertContains(engine.processCommand("prendi dinamite"), "Dinamite");
         engine.processCommand("avanti");
 
@@ -480,17 +660,26 @@ public class SmokeTests {
         assertContains(engine.processCommand("usa dinamite"), "APERTA");
         engine.processCommand("avanti");
 
-        answerAndContinue(engine, "A");
-        answerAndContinue(engine, "B");
-        answerAndContinue(engine, "C");
-        answerAndContinue(engine, "B");
-        answerAndContinue(engine, "A");
-        answerAndContinue(engine, "nuotare");
+        answerAndContinue(engine, "premi pulsante"); // cap9: azione (sblocca i pezzi radio)
+        answerAndContinue(engine, "B");              // cap10: il prigioniero
+        answerAndContinue(engine, "C");              // cap11: gli altri
+        answerAndContinue(engine, "B");              // cap11: la fuga
+        repairRadioAndAdvance(engine);               // cap12: enigma radio (cargo)
+        answerAndContinue(engine, "controlla rotta");// cap13: elicottero
+    }
+
+    // Capitolo del Cargo: ripara il trasmettitore con i pezzi del Cigno e ascolta.
+    private static void repairRadioAndAdvance(GameEngine engine) {
+        engine.processCommand("usa batteria");
+        engine.processCommand("usa cavo");
+        assertContains(engine.processCommand("usa fusibile"), "Trasmettitore riparato");
+        assertContains(engine.processCommand("usa radio"), "AVANTI");
+        engine.processCommand("avanti");
     }
 
     private static void advanceToLaScoperta(GameEngine engine) {
         advanceToFlashback(engine);
-        answerAndContinue(engine, "A");
+        answerAndContinue(engine, "Orchidea");
     }
 
     private static void run(String name, CheckedTest test) {

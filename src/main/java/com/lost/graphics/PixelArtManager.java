@@ -32,7 +32,10 @@ public class PixelArtManager {
         IMAGE_FILES.put("risveglio", "risveglio_in_giungla.jpg");
         IMAGE_FILES.put("vincent", "segui_vincent.jpg");
         IMAGE_FILES.put("aiuto_sopravvissuti", "aiuto_sopravvissuti.jpg");
+        IMAGE_FILES.put("rovista_bagagli", "rovista_bagagli.jpg");
         IMAGE_FILES.put("curare_feriti", "curare_feriti.jpg");
+        IMAGE_FILES.put("cura_generale", "cura_generale.jpg");
+        IMAGE_FILES.put("cura_kate", "cura_kate.jpg");
         IMAGE_FILES.put("curarsi_alcol", "curarsi_con_alcol.jpg");
 
         // Location principali del gioco
@@ -70,7 +73,7 @@ public class PixelArtManager {
         IMAGE_FILES.put("cap11_others", "cap11_altri.png");
         IMAGE_FILES.put("cap11_escape_others", "cap11_fuga.png");
         IMAGE_FILES.put("cap12_raft", "cap12_zattera.png");
-        IMAGE_FILES.put("cap13_walt", "cap13_mare_aperto.png");
+        IMAGE_FILES.put("cap13_helicopter", "cap13_mare_aperto.png");
         IMAGE_FILES.put("cap13_flashback", "cap13_flashback_aeroporto.png");
         IMAGE_FILES.put("cap14_map", "cap14_scoperta_mappa.png");
         IMAGE_FILES.put("cap15_runway", "cap15_pista_nascosta.png");
@@ -86,6 +89,7 @@ public class PixelArtManager {
         IMAGE_FILES.put("fuga_dal_fumo_nero", "fuga_dal_fumo_nero.jpg");
         IMAGE_FILES.put("spari_e_fuoco", "spari_e_fuoco_sulla_spiaggia.jpg");
         IMAGE_FILES.put("desmond", "desmond.jpg");
+        IMAGE_FILES.put("blackjack_sawyer", "blackjack_sawyer.png");
 
         // Immagini extra disponibili
         IMAGE_FILES.put("black_rock_interno", "black_rock_da_vicino.jpg");

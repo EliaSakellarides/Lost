@@ -80,6 +80,11 @@ public final class StatusPanelFactory {
             }
             inventoryPanel.revalidate();
             inventoryPanel.repaint();
+            // Rivalida anche la barra che contiene l'inventario: con il
+            // FlowLayout il contenitore deve riservare lo spazio alle nuove
+            // icone, altrimenti l'oggetto appena raccolto resta invisibile.
+            panel.revalidate();
+            panel.repaint();
         }
     }
 

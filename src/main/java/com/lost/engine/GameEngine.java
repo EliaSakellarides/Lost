@@ -32,6 +32,8 @@ public class GameEngine {
     private List<Level> storyChapters;
     private int currentChapter;
     private boolean currentChapterCompleted;
+    /** Risposte sbagliate date al capitolo corrente: il suggerimento arriva solo dopo la prima. */
+    private int wrongAnswersThisChapter;
     private boolean currentChapterStarted;
 
     // Audio manager
@@ -46,11 +48,8 @@ public class GameEngine {
 
     // Variabili di stato per eventi (v1...v9 dalla guida)
     private boolean blackRockExplored = false;
-    private boolean radioBatteryInstalled = false;
-    private boolean radioAntennaInstalled = false;
-    private boolean radioFuseInstalled = false;
-    private boolean radioRepaired = false;
-    private boolean radioMessageReceived = false;
+    /** Enigma della radio del cockpit: stato e logica dei componenti DHARMA. */
+    private final RadioPuzzle radioPuzzle = new RadioPuzzle();
 
     // Mini giochi
     private MiniGame activeMiniGame;
@@ -74,6 +73,13 @@ public class GameEngine {
         this.miniGameIntroShown = false;
         this.miniGames = new HashMap<>();
         miniGames.put("jungle_tracking", new JungleTrackingGame());
+        // Nel gioco (GUI) il blackjack consuma la Deck of Cards API; in modalita'
+        // headless (test) usa il mazzo locale, cosi' i test non dipendono dalla rete.
+        boolean offlineCards = java.awt.GraphicsEnvironment.isHeadless()
+            || Boolean.getBoolean("lost.cards.offline");
+        miniGames.put("blackjack", offlineCards
+            ? new BlackjackGame(new com.lost.cards.LocalCardSource())
+            : new BlackjackGame());
     }
 
     /**
@@ -95,8 +101,8 @@ public class GameEngine {
         addLog("Sei vivo, " + playerName + ". Non tutti lo sono.");
         addLog("");
         addLog("Il mondo sa che siamo spariti.");
-        addLog("L'aereo e' atterrato su quest'isola.");
-        addLog("E' solo questione di ore prima che qualcuno venga a salvarci.");
+        addLog("L'aereo si e' spezzato sopra quest'isola.");
+        addLog("Nessuno sa davvero dove cercarci.");
         addLog("");
         addLog("Devi solo resistere.");
         addLog("═══════════════════════════════════════════════════");
@@ -111,6 +117,7 @@ public class GameEngine {
         currentChapter++;
         currentChapterCompleted = true;
         currentChapterStarted = false;
+        wrongAnswersThisChapter = 0;
     }
 
     private void createWorld() {
@@ -160,11 +167,6 @@ public class GameEngine {
 
         // Modalità narrativa
         if (narrativeMode) {
-            // Gestione pulsanti rapidi A, B, C (prima del parser)
-            if (cmd.equals("a") || cmd.equals("b") || cmd.equals("c")) {
-                return finalizeTurn(processChoice(cmd.toUpperCase()), true);
-            }
-
             // Comando speciale: mostra tutti gli alias
             if (cmd.equals("alias") || cmd.equals("aliases") || cmd.equals("sinonimi")) {
                 return commandParser.getAliasHelpText();
@@ -195,9 +197,9 @@ public class GameEngine {
 
                 case SCEGLI:
                     if (target.isEmpty()) {
-                        return "Devi scegliere A, B o C!";
+                        return "Devi scrivere cosa scegli!";
                     }
-                    response = processChoice(target.trim().toUpperCase());
+                    response = answerChapter(target);
                     advanceTurn = true;
                     break;
 
@@ -221,6 +223,13 @@ public class GameEngine {
                     break;
 
                 case GUARDA:
+                    // Alla Roccia Nera ispezionare la cassa e' l'azione chiave:
+                    // rivela la dinamite proprio come aveva avvertito Rousseau.
+                    if (isCurrentChapter("cap7_blackrock") && mentionsCrate(target)) {
+                        response = answerChapter("ispeziona cassa");
+                        advanceTurn = true;
+                        break;
+                    }
                     response = lookAt(target);
                     advanceTurn = true;
                     break;
@@ -266,16 +275,21 @@ public class GameEngine {
 
                 case SCONOSCIUTO:
                 default:
-                    // Solo nei capitoli a risposta libera l'input vale come risposta.
-                    // Nei capitoli A/B/C un typo non deve contare come errore.
-                    if (currentChapter < storyChapters.size()
-                            && !storyChapters.get(currentChapter).hasChoices()) {
+                    // Azioni palesemente impossibili (volare, parlare con un albero):
+                    // meritano una battuta, non un "risposta sbagliata".
+                    String ironic = findIronicResponse(cmd);
+                    if (ironic != null) {
+                        return ironic;
+                    }
+                    // Durante un capitolo l'input non riconosciuto vale come
+                    // risposta: si gioca scrivendo la propria scelta.
+                    if (currentChapter < storyChapters.size()) {
                         response = answerChapter(cmd);
                         advanceTurn = true;
                         break;
                     }
                     return getIronicResponse(cmd) +
-                           "\nPremi A, B o C per rispondere, o scrivi 'aiuto'.";
+                           "\nScrivi la tua risposta, oppure 'aiuto' per i comandi.";
             }
 
             return finalizeTurn(response, advanceTurn);
@@ -284,46 +298,12 @@ public class GameEngine {
         return "Comando non riconosciuto. Scrivi 'aiuto' per i comandi.";
     }
 
-    private String processChoice(String choice) {
-        if (!choice.matches("[ABC]")) {
-            return "Scegli A, B o C!";
-        }
-
-        if (currentChapter < storyChapters.size()) {
-            Level chapter = storyChapters.get(currentChapter);
-            if (chapter.hasChoices()) {
-                return answerChapter(choice);
-            }
-            // Nei capitoli conferma il bottone rapido (A) vale come risposta
-            if ("A".equals(choice) && chapter.getQuickAnswerLabel() != null) {
-                return answerChapter("a");
-            }
-        }
-
-        return "Questo capitolo non ha scelte A/B/C:\n" +
-               "scrivi la risposta nella casella di testo e premi INVIO.";
-    }
-
-    /** {@return l'etichetta del bottone rapido del capitolo corrente, null se assente} */
-    public String getCurrentChapterQuickAnswerLabel() {
-        if (currentChapter >= storyChapters.size()) {
-            return null;
-        }
-        return storyChapters.get(currentChapter).getQuickAnswerLabel();
-    }
-
     private String freeAnswerPrompt(Level chapter) {
         String quick = chapter.getQuickAnswerLabel();
         if (quick != null) {
-            return "Premi " + quick + " oppure scrivi la risposta nella casella di testo.";
+            return "Scrivi '" + quick.toLowerCase() + "' e premi INVIO per continuare.";
         }
-        return "Questo capitolo non ha scelte: SCRIVI la risposta nella casella di testo in basso e premi INVIO.";
-    }
-
-    /** {@return true se il capitolo corrente offre scelte A/B/C} */
-    public boolean currentChapterHasChoices() {
-        return currentChapter < storyChapters.size()
-            && storyChapters.get(currentChapter).hasChoices();
+        return "Scrivi la tua risposta nella casella di testo in basso e premi INVIO.";
     }
 
     /**
@@ -382,11 +362,12 @@ public class GameEngine {
 
         if (chapter.hasChoices()) {
             Map<String, String> choices = chapter.getChoices();
-            msg.append("SCELTE: ");
-            if (choices.containsKey("A")) msg.append("A=").append(choices.get("A")).append("  ");
-            if (choices.containsKey("B")) msg.append("B=").append(choices.get("B")).append("  ");
-            if (choices.containsKey("C")) msg.append("C=").append(choices.get("C"));
-            msg.append("\n\nPremi A, B o C");
+            msg.append("Cosa fai? (scrivi la tua scelta)\n");
+            for (String letter : new String[]{"A", "B", "C"}) {
+                if (choices.containsKey(letter)) {
+                    msg.append("  - ").append(choices.get(letter)).append("\n");
+                }
+            }
         } else {
             msg.append(freeAnswerPrompt(chapter));
         }
@@ -399,6 +380,13 @@ public class GameEngine {
         }
 
         Level chapter = storyChapters.get(currentChapter);
+
+        // Il Cargo e' una scena ad azione: si supera riparando e usando il
+        // trasmettitore (enigma radio), non con una risposta a parole.
+        if ("cap12_raft".equals(chapter.getKey())) {
+            return useRadioAtCargo();
+        }
+
         boolean correct = chapter.checkAnswer(answer);
 
         if (correct) {
@@ -426,15 +414,15 @@ public class GameEngine {
             // Consegna la mappa PRIMA di avanzare: se l'inventario e' pieno
             // il capitolo resta attivo, cosi' 'lascia' e 'prendi' continuano
             // a funzionare e la mappa non puo' andare persa.
-            if ("cap14_map".equals(chapter.getKey()) && !player.hasItem("Mappa della pista Hydra")) {
-                Item mappaPista = new Item("Mappa della pista Hydra",
-                    "Coordinate della pista nascosta e appunti per far volare il Cessna.",
+            if ("cap14_map".equals(chapter.getKey()) && !player.hasItem("Mappa dell'Orchidea")) {
+                Item mappaPista = new Item("Mappa dell'Orchidea",
+                    "Coordinate DHARMA per raggiungere la serra e il livello sotterraneo dell'Orchidea.",
                     true, Item.ItemType.DOCUMENTO, -1);
                 if (!player.addItem(mappaPista)) {
-                    return success + "Trovi la mappa della pista Hydra, ma hai le mani piene.\n" +
+                    return success + "Trovi la mappa dell'Orchidea, ma hai le mani piene.\n" +
                            "Lascia un oggetto ('lascia [nome]') e riprova con 'prendi'.";
                 }
-                success += "Hai recuperato la mappa della pista Hydra!\n\n";
+                success += "Hai recuperato la mappa dell'Orchidea!\n\n";
             }
 
             advanceChapter();
@@ -444,9 +432,15 @@ public class GameEngine {
             if ("cap7_blackrock".equals(chapter.getKey())) {
                 blackRockExplored = true;
                 eventImageKey = "black_rock_interno";
-                success += "Schiodi il coperchio del baule: dentro, file ordinate\n" +
+                success += "Schiodi il coperchio della cassa: dentro, file ordinate\n" +
                            "di candelotti di DINAMITE, vecchi ma asciutti.\n\n" +
                            "Usa 'prendi dinamite' prima di lasciare la stiva!\n\n";
+            }
+
+            // Nel Cigno recuperi i componenti per riparare la radio del cockpit:
+            // serviranno al capitolo del Cargo per ascoltare la trasmissione.
+            if ("cap9_swan".equals(chapter.getKey())) {
+                success += radioPuzzle.grantComponents(player);
             }
 
             // Immagini-evento per i momenti chiave della storia
@@ -455,7 +449,7 @@ public class GameEngine {
                 case "cap10_henrygale": eventImageKey = "cattura"; break;
                 case "cap11_others": eventImageKey = "circondati"; break;
                 case "cap11_escape_others": eventImageKey = "fuga_dal_fumo_nero"; break;
-                case "cap13_walt": eventImageKey = "spari_e_fuoco"; break;
+                case "cap13_helicopter": eventImageKey = "spari_e_fuoco"; break;
                 default: break;
             }
 
@@ -474,10 +468,18 @@ public class GameEngine {
                        "Il Mostro di Fumo scatta verso di te e ti trascina per alcuni metri nella giungla.\n" +
                        "Jack e Kate riescono a tirarti via all'ultimo momento, illeso per miracolo.\n\n" +
                        "Il fumo torna davanti a voi.\n" +
-                       "Devi scegliere con calma: A, B o C.";
+                       "Devi scegliere con calma cosa fare.";
             }
 
-            return "Risposta sbagliata. Suggerimento: " + chapter.getHint() + "\n\n" +
+            // Il suggerimento svelerebbe la soluzione: alla prima risposta
+            // sbagliata si lascia riprovare, dalla seconda si aiuta davvero.
+            wrongAnswersThisChapter++;
+            if (wrongAnswersThisChapter == 1) {
+                return "Non e' la scelta giusta. Pensaci e riprova.\n" +
+                       "(scrivi 'aiuto' se non sai come rispondere)\n\n" +
+                       formatChapterDisplay(chapter, false);
+            }
+            return "Ancora sbagliato. Suggerimento: " + chapter.getHint() + "\n\n" +
                    formatChapterDisplay(chapter, false);
         }
     }
@@ -485,6 +487,13 @@ public class GameEngine {
     private boolean isCurrentChapter(String key) {
         return currentChapter < storyChapters.size()
             && key.equals(storyChapters.get(currentChapter).getKey());
+    }
+
+    // True se il bersaglio del comando si riferisce alla cassa della Roccia Nera.
+    private boolean mentionsCrate(String target) {
+        if (target == null) return false;
+        String t = target.toLowerCase();
+        return t.contains("cassa") || t.contains("baule") || t.contains("coperchio");
     }
 
     /**
@@ -564,10 +573,10 @@ public class GameEngine {
             case 9: roomKey = "giungla"; break;
             case 10: roomKey = "villaggio"; break;
             case 11: roomKey = "tempio"; break;
-            case 12: case 13: case 14: roomKey = "spiaggia"; break;
-            case 15: roomKey = "botola"; break;
-            case 16: roomKey = "faro"; break;
-            case 17: case 18: case 19: roomKey = "pista"; break;
+            case 12: case 13: roomKey = "spiaggia"; break;
+            case 14: roomKey = "botola"; break;
+            case 15: roomKey = "villaggio"; break;
+            case 16: case 17: case 18: case 19: roomKey = "pista"; break;
             default: roomKey = "spiaggia";
         }
 
@@ -580,29 +589,52 @@ public class GameEngine {
         player.setDaysOnIsland(getNarrativeDayForChapter(chapter));
     }
 
+    // I giorni seguono le intestazioni dei capitoli in StoryFactory
+    // (GIORNO 2, GIORNO 3, ... SETTIMANE DOPO, MESI DOPO): la barra di stato
+    // non deve mai contraddire il testo mostrato a schermo.
     private int getNarrativeDayForChapter(int chapter) {
-        if (chapter <= 2) return 1;
-        if (chapter == 3) return 3;
-        if (chapter == 4) return 5;
-        if (chapter <= 7) return 8;
-        if (chapter <= 11) return 12;
-        if (chapter <= 13) return 25;
-        return 30;
+        if (chapter <= 1) return 1;   // cap1 prima notte, cap2 sopravvissuti
+        if (chapter == 2) return 2;   // cap3  "GIORNO 2"
+        if (chapter == 3) return 3;   // cap4  "GIORNO 3"
+        if (chapter == 4) return 5;   // cap5  "GIORNO 5"
+        if (chapter == 5) return 8;   // cap6  "GIORNO 8"
+        if (chapter == 6) return 11;  // cap7  "GIORNO 11"
+        if (chapter <= 8) return 12;  // cap8  "GIORNO 12", cap9 il Cigno
+        if (chapter <= 11) return 45; // cap10 "SETTIMANE DOPO" e la cattura
+        return 100;                   // cap13 "MESI DOPO" in poi
     }
 
     // ═══════════════════════════════════════════════════════════════
     // SISTEMA MINI GIOCHI
     // ═══════════════════════════════════════════════════════════════
 
+    /**
+     * Confronta l'input con l'etichetta di un'azione del mini gioco corrente.
+     * Le etichette vuote (azione non prevista da quel mini gioco) non matchano mai.
+     * @param input input del giocatore, gia' in minuscolo
+     * @param label etichetta dichiarata dal mini gioco
+     * @return true se l'input corrisponde all'azione
+     */
+    private boolean matchesMiniGameLabel(String input, String label) {
+        return label != null && !label.isEmpty() && input.equals(label.toLowerCase());
+    }
+
     private String processMiniGameInput(String input) {
         if (activeMiniGame == null) return "";
 
         String result;
         String upper = input.toUpperCase().trim();
+        String low = input.toLowerCase().trim();
 
-        // Bottoni A/B/C vanno come button input
-        if (upper.equals("A") || upper.equals("B") || upper.equals("C")) {
-            result = activeMiniGame.handleButtonInput(upper);
+        // Le azioni si scrivono usando le etichette del mini gioco in corso
+        // (es. "esamina" nella caccia, "carta" nel blackjack); le lettere
+        // A/B/C restano valide come scorciatoia.
+        if (upper.equals("A") || matchesMiniGameLabel(low, activeMiniGame.getButtonALabel())) {
+            result = activeMiniGame.handleButtonInput("A");
+        } else if (upper.equals("B") || matchesMiniGameLabel(low, activeMiniGame.getButtonBLabel())) {
+            result = activeMiniGame.handleButtonInput("B");
+        } else if (upper.equals("C") || matchesMiniGameLabel(low, activeMiniGame.getButtonCLabel())) {
+            result = activeMiniGame.handleButtonInput("C");
         } else if (upper.equals("AVANTI") || upper.equals("CONTINUA")) {
             // Se il mini gioco è finito, avanti chiude il mini gioco
             MiniGameState mgState = activeMiniGame.getState();
@@ -611,12 +643,17 @@ public class GameEngine {
             }
             result = activeMiniGame.getCurrentDisplay();
         } else if (upper.equals("SKIP") || upper.equals("SALTA")) {
-            // Skip senza penalita': si perde solo la caccia
+            // A partita gia' conclusa 'salta' vale come 'avanti': altrimenti
+            // si perderebbe l'esito (e la ricompensa) di una mano gia' vinta.
+            MiniGameState mgState = activeMiniGame.getState();
+            if (mgState == MiniGameState.WON || mgState == MiniGameState.LOST) {
+                return endMiniGame();
+            }
+            // Skip senza penalita': si rinuncia solo alla ricompensa del minigioco.
             activeMiniGame = null;
             miniGameIntroShown = false;
             advanceChapter();
-            return "Hai saltato il mini gioco.\n" +
-                   "Locke scuote la testa: stasera niente carne fresca.\n\n" +
+            return "Hai saltato il mini gioco.\n\n" +
                    "Premi AVANTI per continuare la storia...";
         } else {
             // Testo libero
@@ -646,6 +683,8 @@ public class GameEngine {
         miniGameIntroShown = true;
         if ("jungle_tracking".equals(miniGameKey)) {
             eventImageKey = "caccia_al_cinghiale";
+        } else if ("blackjack".equals(miniGameKey)) {
+            eventImageKey = "blackjack_sawyer";
         }
 
         return getMiniGameIntroText(miniGameKey) + "\n\n" +
@@ -668,6 +707,12 @@ public class GameEngine {
         String result;
         if (mgState == MiniGameState.WON) {
             result = getMiniGameVictoryText(miniGameKey);
+            // Vincere a blackjack restituisce le medicine sottratte da Sawyer.
+            if ("blackjack".equals(miniGameKey) && !player.hasItem("Kit Medico")) {
+                player.addItem(new Item("Kit Medico",
+                    "Le medicine riprese a Sawyer: bende, disinfettante, antidolorifici.",
+                    true, Item.ItemType.MEDICINA, 2));
+            }
             // Completa il capitolo corrente
             advanceChapter();
         } else {
@@ -699,6 +744,16 @@ public class GameEngine {
                        "========================================\n\n" +
                        "Locke ha visto le tracce di un cinghiale.\n" +
                        "Segui le tracce per catturare la preda!";
+            case "blackjack":
+                return "========================================\n" +
+                       "  LE MEDICINE SPARITE\n" +
+                       "========================================\n\n" +
+                       "Mentre il gruppo si divide tra le grotte e la spiaggia,\n" +
+                       "Jack si accorge che il kit con le medicine non c'e' piu'.\n" +
+                       "I suoi occhi si fermano su Sawyer.\n\n" +
+                       "\"So che le hai prese tu. Ridammele.\"\n" +
+                       "Sawyer allarga le braccia, un mazzo di carte gia' in mano:\n" +
+                       "\"Calma, dottore. Se le rivuoi, te le giochi. Una mano sola.\"";
             default:
                 return "MINI GIOCO!";
         }
@@ -710,6 +765,10 @@ public class GameEngine {
                 return "Il cinghiale e' stato catturato!\n" +
                        "Stasera il campo avra' carne fresca.\n" +
                        "Locke e' impressionato dalle tue abilita'.";
+            case "blackjack":
+                return "21! Sawyer impreca e ti lancia il kit delle medicine.\n" +
+                       "\"Fortuna del principiante, dottore.\"\n" +
+                       "Hai recuperato il KIT MEDICO per il campo.";
             default:
                 return "Mini gioco completato!";
         }
@@ -721,6 +780,10 @@ public class GameEngine {
                 return "La preda e' scappata nella giungla.\n" +
                        "Oggi niente carne fresca al campo.\n" +
                        "Dovrete accontentarvi di frutta.";
+            case "blackjack":
+                return "Sawyer raccoglie le carte con un sorriso.\n" +
+                       "\"Sara' per un'altra volta, dottore.\"\n" +
+                       "Le medicine restano nel suo nascondiglio.";
             default:
                 return "Mini gioco fallito.";
         }
@@ -740,8 +803,8 @@ public class GameEngine {
         return "═══════════════════════════════════════\n" +
                "   LOST - COMANDI \n" +
                "═══════════════════════════════════════\n" +
-               " A, B, C      - Scegli un'opzione\n" +
-               " avanti        - Continua la storia\n" +
+               " (scrivi)      - Rispondi scrivendo una parola della scelta\n" +
+               " avanti        - Continua la storia (anche 'continua')\n" +
                " vai [dir]     - Spostati (nord/sud/est/ovest)\n" +
                " prendi [obj]  - Raccogli oggetto (p)\n" +
                " lascia [obj]  - Lascia oggetto (l)\n" +
@@ -819,7 +882,7 @@ public class GameEngine {
             return "RADIO DANNEGGIATA\n" +
                    "La radio del cockpit e' ridotta male: batteria assente,\n" +
                    "antenna spezzata e fusibile bruciato.\n" +
-                   getRadioRepairStatus();
+                   radioPuzzle.getRepairStatus();
         }
         if (name.contains("trasmettitore")) {
             return "TRASMETTITORE RIPARATO\n" +
@@ -853,12 +916,7 @@ public class GameEngine {
                    "• IL CIGNO (The Swan) - Pulsante\n" +
                    "• LA PERLA (The Pearl) - Osservazione\n" +
                    "• LA FIAMMA (The Flame) - Comunicazioni\n" +
-                   "• L'IDRA (Hydra) - Esperimenti";
-        }
-        if (name.contains("chiave")) {
-            return "CHIAVE DI SICUREZZA\n" +
-                   "Una chiave metallica con il logo DHARMA.\n" +
-                   "Potrebbe aprire qualcosa di importante...";
+                   "• L'ORCHIDEA (The Orchid) - Energia";
         }
         if (name.contains("cibo") && name.contains("dharma")) {
             return "SCATOLETTE DHARMA\n" +
@@ -874,14 +932,14 @@ public class GameEngine {
                    "nell'entroterra dell'isola. Questo luogo\n" +
                    "è maledetto. Ho visto il fumo nero...'";
         }
-        if (name.contains("pista")) {
-            return "MAPPA DELLA PISTA HYDRA\n" +
+        if (name.contains("orchidea")) {
+            return "MAPPA DELL'ORCHIDEA\n" +
                    "Il documento più importante dell'isola!\n" +
                    "Contiene:\n" +
-                   "• Coordinate della pista nascosta\n" +
-                   "• Istruzioni pratiche per controllare l'aereo\n" +
-                   "• Appunti per preparare carburante, motore e comandi\n" +
-                   "Con questa puoi FUGGIRE dall'isola!";
+                   "• Coordinate della serra DHARMA\n" +
+                   "• Accesso al livello sotterraneo\n" +
+                   "• Appunti sull'energia dell'isola\n" +
+                   "Con questa puoi raggiungere l'Orchidea.";
         }
         if (name.contains("kit") || name.contains("medico")) {
             return "KIT DI PRONTO SOCCORSO\n" +
@@ -933,7 +991,7 @@ public class GameEngine {
                    "Sono ovunque sull'isola...";
         }
         if (target.contains("radio") || target.contains("trasmissione")) {
-            if (radioRepaired) {
+            if (radioPuzzle.isRepaired()) {
                 return " La radio riparata emette un fruscio basso.\n" +
                        "C'e' una frequenza debole oltre il rumore della stazione.";
             }
@@ -987,112 +1045,42 @@ public class GameEngine {
         }
 
         if (mentionsAny(normalizedTarget, "batteria", "battery")) {
-            return installRadioPart("Batteria DHARMA", "batteria");
+            return installRadioPart("Batteria DHARMA", RadioPuzzle.RadioPart.BATTERIA);
         }
         if (mentionsAny(normalizedTarget, "cavo", "antenna", "cable")) {
-            return installRadioPart("Cavo antenna", "antenna");
+            return installRadioPart("Cavo antenna", RadioPuzzle.RadioPart.ANTENNA);
         }
         if (mentionsAny(normalizedTarget, "fusibile", "fuse")) {
-            return installRadioPart("Fusibile", "fusibile");
+            return installRadioPart("Fusibile", RadioPuzzle.RadioPart.FUSIBILE);
         }
         if (mentionsAny(normalizedTarget, "radio", "trasmettitore", "transceiver")) {
+            if (isCurrentChapter("cap12_raft")) {
+                return useRadioAtCargo();
+            }
             return useRadio();
         }
 
         return player.useItem(extractPrimaryUseTarget(target));
     }
 
-    private String installRadioPart(String itemName, String partType) {
-        if (radioRepaired) {
-            return "La radio e' gia' stata riparata.\n" +
-                   "Prova a usare il trasmettitore.";
+    // Monta un pezzo sulla radio; l'immagine di scena cambia solo a riparazione
+    // completata, quindi la decide l'engine guardando l'esito dell'enigma.
+    private String installRadioPart(String itemName, RadioPuzzle.RadioPart part) {
+        boolean eraRiparata = radioPuzzle.isRepaired();
+        String esito = radioPuzzle.installPart(player, itemName, part);
+        if (!eraRiparata && radioPuzzle.isRepaired()) {
+            eventImageKey = "item_enigmi_radio";
         }
-        if (!player.hasItem("radio")) {
-            return "Ti serve prima la radio danneggiata del cockpit.\n" +
-                   "Cerca nella giungla vicino alla cabina schiantata.";
-        }
-
-        Item part = player.removeItem(itemName);
-        if (part == null) {
-            return "Non hai " + itemName + " nell'inventario.";
-        }
-
-        StringBuilder result = new StringBuilder();
-        switch (partType) {
-            case "batteria":
-                radioBatteryInstalled = true;
-                result.append("Inserisci la batteria DHARMA nel vano della radio.\n");
-                break;
-            case "antenna":
-                radioAntennaInstalled = true;
-                result.append("Colleghi il cavo antenna al circuito spezzato.\n");
-                break;
-            case "fusibile":
-                radioFuseInstalled = true;
-                result.append("Sostituisci il fusibile bruciato.\n");
-                break;
-            default:
-                result.append("Monti il pezzo sulla radio.\n");
-                break;
-        }
-
-        result.append(getRadioRepairStatus());
-        return completeRadioRepairIfReady(result.toString());
-    }
-
-    private String completeRadioRepairIfReady(String currentMessage) {
-        if (!radioBatteryInstalled || !radioAntennaInstalled || !radioFuseInstalled) {
-            return currentMessage;
-        }
-
-        radioRepaired = true;
-        eventImageKey = "item_enigmi_radio";
-        player.removeItem("Radio danneggiata");
-        player.addItem(new Item("Trasmettitore riparato",
-            "Radio del cockpit riparata con componenti DHARMA.",
-            true, Item.ItemType.STRUMENTO, -1));
-
-        return currentMessage + "\n" +
-               "La radio gracchia, poi prende vita.\n" +
-               "Sayid sorride appena: 'Ora possiamo ascoltare l'isola.'\n" +
-               "Hai ottenuto: Trasmettitore riparato.";
+        return esito;
     }
 
     private String useRadio() {
-        if (!radioRepaired) {
-            if (player.hasItem("radio")) {
-                return "La radio non e' ancora pronta.\n" + getRadioRepairStatus();
-            }
-            return "Non hai una radio funzionante.\n" +
-                   "La cabina di pilotaggio nella giungla potrebbe avere qualcosa.";
+        boolean eraAscoltato = radioPuzzle.isMessageReceived();
+        String esito = radioPuzzle.useTransmitter(player);
+        if (!eraAscoltato && radioPuzzle.isMessageReceived()) {
+            eventImageKey = "item_enigmi_radio";
         }
-
-        if (!player.hasItem("trasmettitore")) {
-            return "Il trasmettitore riparato non e' nel tuo inventario.";
-        }
-
-        if (radioMessageReceived) {
-            return "Risintonizzi il trasmettitore.\n" +
-                   "La stessa voce disturbata ripete: '...Hydra... pista... non fidatevi degli Altri...'";
-        }
-
-        radioMessageReceived = true;
-        eventImageKey = "item_enigmi_radio";
-        return " ACCENDI IL TRASMETTITORE\n\n" +
-               "KRRR... KRRR...\n" +
-               "Tra scariche e fischi, una voce lontana emerge:\n\n" +
-               "\"...stazione Fiamma compromessa...\n" +
-               "...Hydra ha una pista...\n" +
-               "...non fidatevi degli Altri...\"\n\n" +
-               "Poi solo rumore bianco.\n" +
-               "Ora sai che la pista non e' una leggenda.";
-    }
-
-    private String getRadioRepairStatus() {
-        return "\nStato riparazione:\n" +
-               "• Alimentazione: " + (radioBatteryInstalled ? "OK" : "manca batteria") + "\n" +
-               "• Antenna: " + (radioAntennaInstalled ? "OK" : "manca cavo antenna") + "\n" +
-               "• Circuito: " + (radioFuseInstalled ? "OK" : "manca fusibile") + "\n";
+        return esito;
     }
 
     private String extractPrimaryUseTarget(String target) {
@@ -1120,7 +1108,12 @@ public class GameEngine {
         if (item == null) {
             return " Non hai '" + target + "' nell'inventario.";
         }
-        if (item.getType() != Item.ItemType.CIBO && item.getType() != Item.ItemType.MEDICINA) {
+        // Le medicine si applicano, non si ingeriscono.
+        if (item.getType() == Item.ItemType.MEDICINA) {
+            return "Il " + item.getName() + " non si mangia.\n" +
+                   "Per medicarti scrivi 'usa " + target + "'.";
+        }
+        if (item.getType() != Item.ItemType.CIBO) {
             return getIronicResponse("mangia " + target);
         }
         return player.useItem(target);
@@ -1167,9 +1160,13 @@ public class GameEngine {
         if (!player.hasItem("dinamite")) {
             return "Non avete esplosivi!\n\n" +
                    "La dinamite e' rimasta nella stiva della ROCCIA NERA.\n" +
-                   "Torna a prenderla: 'vai ovest' verso la giungla,\n" +
-                   "ancora 'vai ovest' fino alla nave, poi 'prendi dinamite'\n" +
-                   "e rifai la strada al contrario ('vai est', 'vai est').";
+                   "COME TORNARE A PRENDERLA (un comando alla volta):\n" +
+                   "  1) vai ovest      (arrivi nella giungla)\n" +
+                   "  2) vai ovest      (raggiungi la nave Roccia Nera)\n" +
+                   "  3) prendi dinamite\n" +
+                   "  4) vai est        (torni nella giungla)\n" +
+                   "  5) vai est        (torni alla botola)\n" +
+                   "Poi 'usa dinamite' per aprire il portello.";
         }
 
         if (!"botola".equals(getCurrentRoomKey())) {
@@ -1194,9 +1191,56 @@ public class GameEngine {
     }
 
     /**
+     * Capitolo del Cargo: si avanza riparando il trasmettitore e usandolo.
+     * Se la radio non e' ancora pronta, guida il giocatore sul da farsi
+     * senza far avanzare il capitolo.
+     * @return esito dell'azione (trasmissione e avanzamento, oppure indicazioni)
+     */
+    private String useRadioAtCargo() {
+        if (!radioPuzzle.isRepaired()) {
+            return "Il trasmettitore non e' ancora pronto.\n" +
+                   radioPuzzle.getRepairStatus() +
+                   "Monta i pezzi: 'usa batteria', 'usa cavo', 'usa fusibile'.";
+        }
+
+        radioPuzzle.markMessageReceived();
+        eventImageKey = "cap12_raft";
+        advanceChapter();
+        DharmaRadioServer.broadcast(player.getName() + " capta la trasmissione del cargo.");
+
+        return " ACCENDI IL TRASMETTITORE\n\n" +
+               "KRRR... KRRR...\n" +
+               "Tra scariche e fischi, una voce emerge dal cargo:\n\n" +
+               "\"...l'Orchidea non deve cadere in mano al cargo...\n" +
+               "...non fidatevi degli Altri...\"\n\n" +
+               "Poi solo rumore bianco.\n" +
+               "Quel cargo non e' venuto a salvarvi.\n\n" +
+               "Premi AVANTI per continuare...";
+    }
+
+    /**
      * Risposte ironiche per comandi impossibili (come suggerisce la guida!)
+     * @param command comando digitato dal giocatore
+     * @return la risposta ironica, o un messaggio generico se il comando
+     *         non corrisponde a nessun caso previsto
      */
     private String getIronicResponse(String command) {
+        String ironic = findIronicResponse(command);
+        return ironic != null ? ironic : " Non capisco cosa vuoi fare.";
+    }
+
+    /**
+     * Cerca una risposta ironica per un'azione impossibile.
+     * Viene consultata anche durante i capitoli, cosi' chi prova a volare
+     * o a parlare con un albero riceve una battuta invece di un secco
+     * "risposta sbagliata".
+     * @param command comando digitato dal giocatore
+     * @return la risposta ironica, oppure null se il comando non e' previsto
+     */
+    private String findIronicResponse(String command) {
+        if (command == null) {
+            return null;
+        }
         command = command.toLowerCase();
 
         if (command.contains("mangia") && command.contains("roccia")) {
@@ -1208,13 +1252,9 @@ public class GameEngine {
         if (command.contains("mangia") && command.contains("dinamite")) {
             return " Pessima idea. PESSIMA.";
         }
-        if (command.contains("mangia")) {
-            return " Non puoi mangiare quello.\n" +
-                   "Prova con il cibo DHARMA!";
-        }
-        if (command.contains("vola") || command.contains("fly")) {
+        if (command.contains("vola") || command.contains("volare")) {
             return " Sei un sopravvissuto, non un uccello.\n" +
-                   "Ma c'è un aereo sulla pista nascosta...";
+                   "L'unico volo possibile e' l'elicottero, se riesce a lasciare l'isola.";
         }
         if (command.contains("nuota") && command.contains("via")) {
             return " L'oceano è infinito.\n" +
@@ -1228,8 +1268,11 @@ public class GameEngine {
             return " L'albero non risponde.\n" +
                    "(Forse la sanità mentale sta calando...)";
         }
-
-        return " Non capisco cosa vuoi fare.";
+        if (command.contains("mangia")) {
+            return " Non puoi mangiare quello.\n" +
+                   "Prova con il cibo DHARMA!";
+        }
+        return null;
     }
 
     /**
@@ -1267,13 +1310,25 @@ public class GameEngine {
             gameRunning = false;
             return message;
         } else {
-            // Esplode nella stanza dove l'hai lasciata
+            // Esplode nella stanza dove l'hai lasciata: i candelotti bruciano
+            // con la deflagrazione, altrimenti resterebbero riutilizzabili.
+            consumeDynamiteFromRooms();
             String message = "BOOM!\n" +
                              "Senti un'esplosione in lontananza.\n" +
                              "Qualcosa e' stato distrutto...";
             addLog(message);
             dynamiteActive = false;
             return message;
+        }
+    }
+
+    // Toglie la dinamite dalla stanza in cui e' stata lasciata: dopo
+    // l'esplosione non deve poter essere raccolta di nuovo.
+    private void consumeDynamiteFromRooms() {
+        for (Room room : allRooms.values()) {
+            if (room.removeItem("dinamite") != null) {
+                return;
+            }
         }
     }
 
@@ -1287,22 +1342,25 @@ public class GameEngine {
      * l'avventura, ha diritto ad aspettarsi qualcosa di più gratificante"
      */
     private String getEpicEnding() {
-        DharmaRadioServer.broadcast(player.getName() + " e' fuggito dall'isola. FINE.");
+        DharmaRadioServer.broadcast(player.getName() + " ha visto l'isola scomparire. FINE.");
         StringBuilder ending = new StringBuilder();
 
         ending.append("\n");
         ending.append("═══════════════════════════════════════════════════════\n");
-        ending.append("      L I B E R T À \n");
+        ending.append("      L U C E   V I O L A \n");
         ending.append("═══════════════════════════════════════════════════════\n\n");
 
-        ending.append("Stringi la mappa DHARMA tra le mani.\n");
-        ending.append("Un pezzo di carta dimenticato in un bunker\n");
-        ending.append("ti ha mostrato la via di casa.\n\n");
+        ending.append("La ruota si muove nel ghiaccio.\n");
+        ending.append("Per un istante l'isola intera vibra come il Cigno prima del failsafe.\n");
+        ending.append("La spiaggia, la Roccia Nera, il villaggio degli Altri e l'Orchidea\n");
+        ending.append("vengono attraversati da una luce impossibile.\n\n");
 
-        ending.append("E ora... si torna A CASA!\n\n");
+        ending.append("Chi e' sull'elicottero vede solo oceano vuoto.\n");
+        ending.append("Chi resta sull'isola sente il tempo spezzarsi sotto i piedi.\n");
+        ending.append("Non e' una fuga. E' il momento in cui l'isola sparisce.\n\n");
 
         ending.append("═══════════════════════════════════════════════════════\n");
-        ending.append("           HAI COMPLETATO LOST!\n");
+           ending.append("           HAI COMPLETATO LOST!\n");
         ending.append("═══════════════════════════════════════════════════════\n\n");
 
         // Statistiche finali
@@ -1465,15 +1523,15 @@ public class GameEngine {
     /** {@return true se la Black Rock e' stata esplorata} */
     public boolean isBlackRockExplored() { return blackRockExplored; }
     /** {@return true se la batteria e' stata installata nella radio} */
-    public boolean isRadioBatteryInstalled() { return radioBatteryInstalled; }
+    public boolean isRadioBatteryInstalled() { return radioPuzzle.isBatteryInstalled(); }
     /** {@return true se l'antenna e' stata installata nella radio} */
-    public boolean isRadioAntennaInstalled() { return radioAntennaInstalled; }
+    public boolean isRadioAntennaInstalled() { return radioPuzzle.isAntennaInstalled(); }
     /** {@return true se il fusibile e' stato installato nella radio} */
-    public boolean isRadioFuseInstalled() { return radioFuseInstalled; }
+    public boolean isRadioFuseInstalled() { return radioPuzzle.isFuseInstalled(); }
     /** {@return true se la radio e' stata riparata} */
-    public boolean isRadioRepaired() { return radioRepaired; }
+    public boolean isRadioRepaired() { return radioPuzzle.isRepaired(); }
     /** {@return true se il messaggio radio e' stato ricevuto} */
-    public boolean isRadioMessageReceived() { return radioMessageReceived; }
+    public boolean isRadioMessageReceived() { return radioPuzzle.isMessageReceived(); }
     /** {@return true se la dinamite e' innescata} */
     public boolean isDynamiteActive() { return dynamiteActive; }
     /** {@return i turni rimanenti prima dell'esplosione della dinamite} */
@@ -1546,11 +1604,12 @@ public class GameEngine {
 
         // Flag eventi
         this.blackRockExplored = state.isBlackRockExplored();
-        this.radioBatteryInstalled = state.isRadioBatteryInstalled();
-        this.radioAntennaInstalled = state.isRadioAntennaInstalled();
-        this.radioFuseInstalled = state.isRadioFuseInstalled();
-        this.radioRepaired = state.isRadioRepaired();
-        this.radioMessageReceived = state.isRadioMessageReceived();
+        this.radioPuzzle.restore(
+            state.isRadioBatteryInstalled(),
+            state.isRadioAntennaInstalled(),
+            state.isRadioFuseInstalled(),
+            state.isRadioRepaired(),
+            state.isRadioMessageReceived());
         this.dynamiteActive = state.isDynamiteActive();
         this.dynamiteTimer = state.getDynamiteTimer();
 

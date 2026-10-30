@@ -39,6 +39,7 @@ public class SmokeTests {
         run("blackjack offline si risolve", SmokeTests::testBlackjackOfflineResolves);
         run("pezzi radio consegnati davvero", SmokeTests::testRadioComponentsActuallyDelivered);
         run("dinamite esplosa non riutilizzabile", SmokeTests::testExplodedDynamiteIsConsumed);
+        run("dinamite sprecata non blocca la botola", SmokeTests::testWastedDynamiteDoesNotSoftLock);
         run("partita completa a parole/verbi", SmokeTests::testFullPlaythroughTypedVerbs);
         run("salto minigioco avanza", SmokeTests::testMiniGameSkipAdvancesChapter);
         run("la scoperta accetta prendi", SmokeTests::testLaScopertaAcceptsBarePrendi);
@@ -445,12 +446,19 @@ public class SmokeTests {
         assertContains(start, "MINI GIOCO");
         assertTrue(engine.hasMiniGameActive(), "minigioco attivo");
 
-        // Il minigioco si gioca scrivendo i verbi (esamina/direzione), non A/B/C.
+        // Il minigioco si gioca scrivendo i verbi (esamina/direzione), non A/B/C,
+        // e dura quattro fasi: ogni indizio indica la direzione della fase.
         String clue = engine.processCommand("esamina");
         assertContains(clue, "NORD");
-        engine.processCommand("direzione");
-        String won = engine.processCommand("nord");
-        assertContains(won, "PRESO");
+
+        String[] fasi = {"nord", "est", "sud", "ovest"};
+        String esito = "";
+        for (String direzione : fasi) {
+            engine.processCommand("esamina");
+            engine.processCommand("direzione");
+            esito = engine.processCommand(direzione);
+        }
+        assertContains(esito, "PRESO");
 
         engine.processCommand("avanti");
         assertEquals(6, engine.getCurrentChapterNumber(), "capitolo dopo minigioco vinto a parole");
@@ -564,6 +572,35 @@ public class SmokeTests {
             engine.processCommand("salta");
         }
         engine.processCommand("avanti");
+    }
+
+    // Sprecare l'unica carica prima del capitolo 7 non deve rendere la botola
+    // insuperabile: la stiva della Roccia Nera ne mette a disposizione un'altra.
+    private static void testWastedDynamiteDoesNotSoftLock() {
+        GameEngine engine = newStartedEngine("Hurley");
+        engine.processCommand("vai nord");
+        engine.processCommand("vai ovest");
+        engine.processCommand("prendi dinamite");
+        engine.processCommand("attiva dinamite");
+        engine.processCommand("lascia dinamite");
+        for (int turno = 0; turno < 8; turno++) {
+            engine.processCommand("guarda");
+        }
+        assertContains(engine.processCommand("prendi dinamite"), "Non vedo");
+
+        // Si gioca fino alla Roccia Nera: la cassa deve offrire una nuova carica.
+        answerAndContinue(engine, "A");
+        answerAndContinue(engine, "A");
+        answerAndContinue(engine, "B");
+        answerAndContinue(engine, "C");
+        assertContains(engine.processCommand("A"), "MINI GIOCO");
+        engine.processCommand("salta");
+        engine.processCommand("avanti");
+        answerAndContinue(engine, "C");
+        assertContains(engine.processCommand("apri cassa"), "DINAMITE");
+        assertContains(engine.processCommand("prendi dinamite"), "Dinamite");
+        engine.processCommand("avanti");
+        assertContains(engine.processCommand("usa dinamite"), "APERTA");
     }
 
     // Una carica lasciata a terra ed esplosa deve bruciare: altrimenti si

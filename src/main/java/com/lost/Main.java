@@ -32,7 +32,7 @@ public final class Main {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception e) {
-            // Usa quello di default
+            System.out.println("Look and feel di sistema non disponibile: " + e.getMessage());
         }
 
         // La GUI mostra il menu iniziale (nuova partita, carica, record)

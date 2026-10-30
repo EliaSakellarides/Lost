@@ -432,6 +432,7 @@ public class GameEngine {
             if ("cap7_blackrock".equals(chapter.getKey())) {
                 blackRockExplored = true;
                 eventImageKey = "black_rock_interno";
+                ensureDynamiteAvailable();
                 success += "Schiodi il coperchio della cassa: dentro, file ordinate\n" +
                            "di candelotti di DINAMITE, vecchi ma asciutti.\n\n" +
                            "Usa 'prendi dinamite' prima di lasciare la stiva!\n\n";
@@ -1158,6 +1159,9 @@ public class GameEngine {
      */
     private String useDynamiteOnHatch() {
         if (!player.hasItem("dinamite")) {
+            // Le indicazioni mandano alla Roccia Nera: assicuriamoci che
+            // la carica sia davvero li', anche se la prima e' stata sprecata.
+            ensureDynamiteAvailable();
             return "Non avete esplosivi!\n\n" +
                    "La dinamite e' rimasta nella stiva della ROCCIA NERA.\n" +
                    "COME TORNARE A PRENDERLA (un comando alla volta):\n" +
@@ -1319,6 +1323,30 @@ public class GameEngine {
             addLog(message);
             dynamiteActive = false;
             return message;
+        }
+    }
+
+    /**
+     * Garantisce che una carica di dinamite sia recuperabile. La stiva della
+     * Roccia Nera e' piena di candelotti: se il giocatore ha sprecato l'unica
+     * carica facendola esplodere altrove, ne resta comunque una nella cassa,
+     * altrimenti il capitolo della botola diventerebbe insuperabile.
+     */
+    private void ensureDynamiteAvailable() {
+        if (player.hasItem("dinamite")) {
+            return;
+        }
+        for (Room room : allRooms.values()) {
+            for (Item item : room.getItems()) {
+                if (item.getName().toLowerCase().contains("dinamite")) {
+                    return;
+                }
+            }
+        }
+        Room blackRock = allRooms.get("roccianera");
+        if (blackRock != null) {
+            blackRock.addItem(new Item("Dinamite",
+                "ATTENZIONE: Altamente instabile!", true, Item.ItemType.STRUMENTO, 1));
         }
     }
 

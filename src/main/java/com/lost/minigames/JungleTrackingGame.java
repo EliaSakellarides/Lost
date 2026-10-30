@@ -14,7 +14,7 @@ public class JungleTrackingGame implements MiniGame {
     private int currentStep;
     private int errors;
     private static final int MAX_ERRORS = 3;
-    private static final int TOTAL_STEPS = 1;
+    private static final int TOTAL_STEPS = 4;
     private boolean examinedGround;
     private boolean listenedSounds;
     private boolean waitingForDirection;

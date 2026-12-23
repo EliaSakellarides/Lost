@@ -41,11 +41,10 @@ public class PixelArtManager {
         // Location principali del gioco
         IMAGE_FILES.put("spiaggia", "spiaggia.jpeg");
         IMAGE_FILES.put("giungla", "risveglio_in_giungla.jpg");
-        IMAGE_FILES.put("botola", "botola.jpg");
-        IMAGE_FILES.put("grotte", "scoperta_grotte.jpg");
+        IMAGE_FILES.put("botola", "cap6_botola_scoperta.png");
         IMAGE_FILES.put("campo", "campo_sopravvissuti.png");
-        IMAGE_FILES.put("villaggio", "arrivo_alle_barracks.jpg");
-        IMAGE_FILES.put("tempio", "mappa_isola.jpg");
+        IMAGE_FILES.put("villaggio", "cap11_altri.png");
+        IMAGE_FILES.put("tempio", "cap14_scoperta_mappa.png");
         IMAGE_FILES.put("roccianera", "black_rock_in_lontananza.jpg");
         IMAGE_FILES.put("faro", "l_isola_e_nostra.jpg");
         IMAGE_FILES.put("pista", "cap15_pista_nascosta.png");
@@ -55,7 +54,6 @@ public class PixelArtManager {
         IMAGE_FILES.put("riunione", "campo_sopravvissuti.png");
         IMAGE_FILES.put("esplorazione", "risveglio_in_giungla.jpg");
         IMAGE_FILES.put("prima_notte", "cap1_prima_notte.png");
-        IMAGE_FILES.put("mostro_fumo", "mostro_di_fumo.jpg");
 
         // ═══════════════════════════════════════════════════════════
         // IMMAGINI CAPITOLI - MAPPATE ALLE IMMAGINI ESISTENTI
@@ -83,26 +81,21 @@ public class PixelArtManager {
 
         // Immagini-evento: momenti chiave che cambiano la scena
         IMAGE_FILES.put("botola_aperta", "cap8_botola_aperta.png");
-        IMAGE_FILES.put("caccia_al_cinghiale", "caccia_al_cinghiale.jpg");
+        IMAGE_FILES.put("caccia_al_cinghiale", "cap5_caccia.png");
         IMAGE_FILES.put("terminale_numero", "terminale_numero.jpg");
         IMAGE_FILES.put("circondati", "circondati.jpg");
         IMAGE_FILES.put("fuga_dal_fumo_nero", "fuga_dal_fumo_nero.jpg");
-        IMAGE_FILES.put("spari_e_fuoco", "spari_e_fuoco_sulla_spiaggia.jpg");
+        IMAGE_FILES.put("spari_e_fuoco", "cap13_mare_aperto.png");
         IMAGE_FILES.put("desmond", "desmond.jpg");
         IMAGE_FILES.put("blackjack_sawyer", "blackjack_sawyer.png");
 
         // Immagini extra disponibili
         IMAGE_FILES.put("black_rock_interno", "black_rock_da_vicino.jpg");
-        IMAGE_FILES.put("interno_botola", "interno_botola.jpg");
-        IMAGE_FILES.put("discesa_botola", "discesa_botola.jpg");
-        IMAGE_FILES.put("scoperta_dinamite", "scoperta_dinamite.jpg");
-        IMAGE_FILES.put("cattura", "cattura_del_prigioniero.jpg");
-        IMAGE_FILES.put("prigioniero_giungla", "giungla_con_prigioniero.jpg");
-        IMAGE_FILES.put("scambio_prigioniero", "scambio_prigioniero.jpg");
-        IMAGE_FILES.put("riunione_altri", "riunione_sugli_altri.jpg");
-        IMAGE_FILES.put("barracks", "arrivo_alle_barracks.jpg");
-        IMAGE_FILES.put("birre_blackrock", "trasporto_birre_black_rock.png");
-        IMAGE_FILES.put("item_enigmi_radio", "item_enigmi_radio.png");
+        IMAGE_FILES.put("scoperta_dinamite", "black_rock_da_vicino.jpg");
+        IMAGE_FILES.put("cattura", "cap10_prigioniero.png");
+        IMAGE_FILES.put("barracks", "cap11_altri.png");
+        IMAGE_FILES.put("birre_blackrock", "cap9_cigno_radio.png");
+        IMAGE_FILES.put("item_enigmi_radio", "cap9_cigno_radio.png");
     }
 
     /**

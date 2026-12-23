@@ -723,7 +723,7 @@ public class FullScreenGUI extends JFrame {
         mapDialog.getContentPane().setBackground(Color.BLACK);
 
         ImageIcon icon = null;
-        java.net.URL url = getClass().getClassLoader().getResource("images/mappa_isola.jpg");
+        java.net.URL url = getClass().getClassLoader().getResource("images/cap14_scoperta_mappa.png");
         if (url != null) {
             icon = new ImageIcon(url);
         }

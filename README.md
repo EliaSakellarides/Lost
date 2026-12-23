@@ -135,7 +135,7 @@ Lost/
 └── README.md
 ```
 
-41 file Java runtime in 10 package, piu una suite di 24 smoke test.
+41 file Java runtime in 10 package, piu una suite di 25 smoke test.
 
 Documentazione: [relazione](docs/Documentazione.md) - [Javadoc](docs/Javadoc/index.html)
 

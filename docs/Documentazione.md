@@ -50,22 +50,26 @@ Il volo Oceanic 815 si spezza in volo e precipita su un'isola sconosciuta.
 
 Nel corso di 20 capitoli il giocatore deve sopravvivere alla prima notte,
 affrontare il Mostro di Fumo, scoprire le stazioni della DHARMA Initiative,
-diffidare degli Altri, riparare una radio danneggiata e infine recuperare
-una **mappa DHARMA** con le coordinate di una pista di atterraggio nascosta:
-l'unica via per lasciare l'isola a bordo di un piccolo aereo.
+diffidare degli Altri e riparare una radio danneggiata per intercettare il
+cargo fermo al largo. Quando i mercenari del cargo sbarcano, una **mappa
+DHARMA** conduce alla stazione **Orchidea**: lì, aiutando Ben a girare la
+ruota congelata, il giocatore sposta l'isola e conclude la storia.
 
 ## 1.2 Caratteristiche principali
 
 - **20 capitoli narrativi** con scelte multiple (A/B/C) e risposte libere
 - **8 locazioni** visitabili nel corso della storia (Spiaggia, Giungla,
-  Botola/Il Cigno, Villaggio degli Altri, Tempio, Roccia Nera, Faro, Pista)
+  Botola/Il Cigno, Villaggio degli Altri, Tempio, Roccia Nera, Faro,
+  Stazione Orchidea)
 - **Parser di comandi** con alias multilingua (italiano/inglese) e
   abbreviazioni rapide
 - **Movimento libero** tra le locazioni (`vai nord/sud/est/ovest`):
   gli oggetti dimenticati si possono recuperare tornando sui propri passi
 - **Enigma a oggetti**: la riparazione della radio del cockpit
   (batteria + cavo antenna + fusibile)
-- **Minigioco** di tracciamento nella giungla integrato nella storia
+- **Due minigiochi** integrati nella storia: il tracciamento nella giungla
+  e il blackjack con Sawyer
+- **Countdown della stazione Il Cigno**: 108 secondi, con allarme allo scadere
 - **Game over**: maneggiare la dinamite innescata senza liberarsene
   termina la partita
 - **Salvataggio/caricamento** su file JSON con slot multipli
@@ -90,9 +94,11 @@ Lost/
     │   │   ├── gui/         # Interfaccia Swing
     │   │   ├── graphics/    # Rendering, immagini, font, colori
     │   │   ├── audio/       # Riproduzione musica
-    │   │   ├── minigames/   # Minigioco di tracciamento
+    │   │   ├── minigames/   # Tracciamento nella giungla e blackjack
+    │   │   ├── cards/       # Client REST della Deck of Cards API
     │   │   ├── save/        # Serializzazione JSON dello stato
-    │   │   └── records/     # Classifica: H2 + API REST
+    │   │   ├── records/     # Classifica: H2 + API REST
+    │   │   └── socket/      # Radio DHARMA: server socket TCP
     │   └── resources/       # Immagini, musica, font
     └── test/java/com/lost/  # Smoke test automatizzati
 ```
@@ -113,8 +119,9 @@ L'architettura separa nettamente tre responsabilità:
    gioco senza interfaccia grafica (vedi [Test](#5-test)).
 2. **La presentazione** (`gui`, `graphics`, `audio`): la GUI interroga il
    motore e si occupa solo di visualizzare lo stato corrente.
-3. **I servizi** (`save`, `records`): persistenza su file JSON e database
-   H2, esposti anche via API REST.
+3. **I servizi** (`save`, `records`, `cards`, `socket`): persistenza su file
+   JSON e database H2 (i record sono esposti anche via API REST), consumo
+   dell'API REST esterna delle carte e trasmissione degli eventi via socket.
 
 ## 2.2 Diagramma delle classi
 
@@ -167,12 +174,27 @@ classDiagram
         -String name
         -ItemType type
     }
+    class RadioPuzzle {
+        -boolean repaired
+        ~grantComponents(Player) String
+        ~installPart(Player, String, RadioPart) String
+        ~useTransmitter(Player) String
+    }
     class MiniGame {
-        <<abstract>>
+        <<interface>>
         +handleButtonInput(String) String
         +getState() MiniGameState
     }
     class JungleTrackingGame
+    class BlackjackGame
+    class CardSource {
+        <<interface>>
+        +shuffleNewDeck()
+        +draw(int) List~Card~
+        +isOnline() boolean
+    }
+    class RemoteDeckOfCardsSource
+    class LocalCardSource
 
     Main --> FullScreenGUI
     FullScreenGUI --> GameEngine
@@ -180,10 +202,16 @@ classDiagram
     GameEngine "1" --> "20" Level
     GameEngine --> Player
     GameEngine "1" --> "8" Room
+    GameEngine --> RadioPuzzle
     GameEngine --> MiniGame
     Player "1" --> "*" Item
     Room "1" --> "*" Item
-    MiniGame <|-- JungleTrackingGame
+    MiniGame <|.. JungleTrackingGame
+    MiniGame <|.. BlackjackGame
+    BlackjackGame --> CardSource
+    CardSource <|.. RemoteDeckOfCardsSource
+    CardSource <|.. LocalCardSource
+    RemoteDeckOfCardsSource --> LocalCardSource
 ```
 
 Diagramma dei servizi (persistenza, classifica, audio):
@@ -241,7 +269,9 @@ classDiagram
 | `Level` | Un capitolo della storia: testo, scelte multiple o risposte libere accettate, suggerimento, eventuale minigioco collegato. |
 | `Player` | Stato del giocatore: giorni sull'isola, inventario, stanza corrente. |
 | `Room` / `Item` | Il modello del mondo: stanze collegate tra loro e oggetti raccoglibili con tipo ed effetto. |
-| `MiniGame` | Classe astratta per i minigiochi; `JungleTrackingGame` la implementa per la caccia al cinghiale. |
+| `RadioPuzzle` | Enigma della radio del cockpit: incapsula lo stato dei componenti montati e la logica di consegna, montaggio e ascolto. |
+| `MiniGame` | Interfaccia comune dei minigiochi, implementata da `JungleTrackingGame` (la caccia al cinghiale) e `BlackjackGame` (la partita con Sawyer). |
+| `CardSource` | Sorgente delle carte del blackjack: `RemoteDeckOfCardsSource` (API esterna) o `LocalCardSource` (mazzo locale di riserva). |
 | `FullScreenGUI` | Finestra principale Swing: pannello immagine, area testo HTML, pulsanti A/B/C, dialoghi di salvataggio/caricamento/record. |
 | `GameSave` / `GameConverter` / `GameState` | Serializzazione completa dello stato di gioco in JSON (Gson) negli slot in `~/.lost/saves/`. |
 | `RecordRepository` / `RecordService` | Accesso al database H2 dei record (migliori tempi di completamento). |
@@ -390,7 +420,7 @@ Il progetto usa i principali costrutti OOP visti a lezione:
 - **Incapsulamento**: lo stato di `Player`, `GameEngine` e `Level` è privato
   ed esposto solo tramite metodi; la GUI non può alterare direttamente la
   progressione della storia.
-- **Ereditarietà e polimorfismo**: `MiniGame` è il tipo astratto dei
+- **Ereditarietà e polimorfismo**: `MiniGame` è l'interfaccia comune dei
   minigiochi; `GameEngine` interagisce solo con esso (`handleButtonInput`,
   `getState`) senza conoscere le implementazioni concrete, che sono due:
   `JungleTrackingGame` (la caccia) e `BlackjackGame` (la partita con Sawyer).
@@ -566,6 +596,14 @@ interferiscono con il gioco e il processo può terminare liberamente.
 introduttiva (`IntroSequence`) usano `javax.swing.Timer`, che esegue i
 callback sull'EDT come richiesto da Swing.
 
+Un terzo `Timer`, con periodo di un secondo, gestisce il **countdown della
+stazione Il Cigno** (capitolo 9): parte da 108 secondi, la somma dei Numeri
+4, 8, 15, 16, 23 e 42. Sotto i 30 secondi l'etichetta cambia colore, negli
+ultimi 10 lampeggia con un ticchettio e allo scadere compare "SYSTEM
+FAILURE" con l'allarme. Poiché il callback gira già sull'EDT, può aggiornare
+la `JLabel` senza sincronizzazione. Il countdown serve a creare tensione:
+allo scadere la partita non termina.
+
 ## 4.6 Lambda expressions
 
 Le lambda sono usate estensivamente:
@@ -673,7 +711,7 @@ notifiche) in tempo reale.
 
 # 5. Test
 
-Il progetto include una suite di **24 smoke test** automatizzati
+Il progetto include una suite di **25 smoke test** automatizzati
 (`src/test/java/com/lost/SmokeTests.java`) eseguibili con
 `./scripts/test.sh` senza GUI (`java.awt.headless=true`). Coprono:
 
@@ -684,7 +722,8 @@ Il progetto include una suite di **24 smoke test** automatizzati
 - la gestione delle scelte multiple e degli input non riconosciuti;
 - il **game over per l'esplosione della dinamite**;
 - il salto del minigioco con penalità;
-- l'assegnazione della mappa della pista solo nel capitolo corretto;
+- il blackjack giocato offline con il mazzo locale;
+- l'assegnazione della mappa dell'Orchidea solo nel capitolo corretto;
 - l'avanzamento del giorno narrativo;
 - la sanitizzazione degli slot di salvataggio;
 - il round-trip completo di salvataggio/caricamento;
@@ -703,34 +742,39 @@ la parola da digitare.
 | 1 | La Prima Notte | **A** — Accendere un fuoco |
 | 2 | I Sopravvissuti | **A** — 48 (Jack li ha contati: "quasi cinquanta") |
 | 3 | Il Mostro di Fumo | **B** — Resta immobile |
-| 4 | Le Grotte | **C** — Dividere il gruppo |
+| 4 | Le Grotte | **C** — Dividere il gruppo, poi blackjack con Sawyer |
 | 5 | La Caccia | **A** — poi minigioco di tracciamento |
 | 6 | La Botola | **C** — Cercare un altro modo |
-| 7 | La Roccia Nera | **A** — Aprire la cassa, poi `prendi dinamite` |
+| 7 | La Roccia Nera | `apri cassa`, poi `prendi dinamite` |
 | 8 | Aprire la Botola | `usa dinamite` (se manca, tornare alla Roccia Nera con `vai`) |
-| 9 | La Stazione Il Cigno | **A** — Premere il pulsante |
+| 9 | La Stazione Il Cigno | `premi pulsante` |
 | 10 | Il Prigioniero | **B** — No, sta mentendo |
 | 11 | Gli Altri | **C** — Cercare di fuggire |
 | 12 | La Fuga | **B** — Seguire il fiume |
-| 13 | La Zattera | **A** — Partire con la zattera |
-| 14 | In Mare Aperto | digitare `nuotare` |
-| 15 | Flashback | **A** — 815 (sul biglietto: OCEANIC 8_5) |
-| 16 | La Scoperta | digitare `prendi` |
-| 17 | La Pista Nascosta | **B** — Prepararsi bene |
-| 18 | Preparazione al Volo | **A** — Controllare carburante, motore e comandi |
-| 19 | Il Decollo | **A** — Decollare ORA! |
-| 20 | Libertà | digitare `fine` |
+| 13 | Il Cargo | `usa batteria`, `usa cavo`, `usa fusibile`, poi `usa radio` |
+| 14 | L'Elicottero | `controlla rotta` |
+| 15 | Coordinate DHARMA | **B** — La Stazione Orchidea |
+| 16 | La Mappa | `prendi` |
+| 17 | L'Orchidea | **B** — Cercare il livello sotterraneo |
+| 18 | Sotto l'Orchidea | `scendi` |
+| 19 | La Ruota | `gira ruota` |
+| 20 | Luce Viola | `fine` |
+
+**Blackjack con Sawyer (cap. 4):** diviso il gruppo, Jack scopre che le
+medicine sono sparite e accusa Sawyer, che le mette in palio a carte. Si
+gioca con `carta` (pescare) e `stai` (fermarsi); il pareggio va a Sawyer.
+Chi vince recupera il *Kit Medico*, chi perde prosegue comunque.
 
 **Minigioco della caccia (cap. 5):** raccogliere un indizio con i
 pulsanti A/B e indicare la direzione corretta; in caso di difficoltà è
 possibile digitare `salta` (si rinuncia solo alla caccia).
 
-**Enigma facoltativo — la radio del cockpit:** nel corso del gioco si
-possono raccogliere la *radio danneggiata* (Giungla), il *cavo antenna*
-(Spiaggia), la *batteria DHARMA* e il *fusibile* (Botola). Montando i tre
-pezzi (`usa batteria`, `usa cavo`, `usa fusibile`) si ottiene il
-*trasmettitore riparato*; con `usa trasmettitore` si ascolta una
-trasmissione che anticipa l'esistenza della pista nascosta.
+**L'enigma della radio (cap. 9 e 13):** premuto il pulsante del Cigno, il
+giocatore riceve dall'armadietto DHARMA i pezzi che non ha già raccolto
+esplorando: *radio danneggiata*, *batteria DHARMA*, *cavo antenna* e
+*fusibile*. Al capitolo 13 vanno montati per ottenere il *trasmettitore
+riparato* e intercettare il cargo: senza la riparazione la storia non
+prosegue.
 
 **La dinamite (cap. 7-8):** aprire la cassa nella stiva non basta — bisogna
 raccoglierla (`prendi dinamite`) prima di tornare alla botola. Chi la

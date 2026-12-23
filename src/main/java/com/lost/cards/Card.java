@@ -43,12 +43,18 @@ public final class Card {
         return "ACE".equals(rank);
     }
 
-    /** {@return etichetta breve della carta, es. "A♠", "10♥", "K♣"} */
+    /** {@return etichetta breve della carta, es. "A di picche", "10 di cuori"} */
     public String shortLabel() {
-        return rankSymbol() + suitSymbol();
+        return rankSymbol() + " di " + suitName();
     }
 
-    private String rankSymbol() {
+    /** {@return true se il seme e' rosso (cuori o quadri)} */
+    public boolean isRed() {
+        return "HEARTS".equals(suit) || "DIAMONDS".equals(suit);
+    }
+
+    /** {@return il valore abbreviato, es. "A", "K", "10"} */
+    public String rankSymbol() {
         switch (rank) {
             case "ACE": return "A";
             case "KING": return "K";
@@ -58,7 +64,19 @@ public final class Card {
         }
     }
 
-    private String suitSymbol() {
+    // Per il testo: il font del gioco non contiene i simboli dei semi.
+    private String suitName() {
+        switch (suit) {
+            case "HEARTS": return "cuori";
+            case "DIAMONDS": return "quadri";
+            case "CLUBS": return "fiori";
+            case "SPADES": return "picche";
+            default: return "?";
+        }
+    }
+
+    /** {@return il simbolo del seme, es. "♠"} */
+    public String suitSymbol() {
         switch (suit) {
             case "HEARTS": return "♥";
             case "DIAMONDS": return "♦";

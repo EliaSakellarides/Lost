@@ -206,6 +206,12 @@ public class FullScreenRenderer {
         return pixelArtManager;
     }
 
+    /** {@return l'area occupata dall'immagine di scena} */
+    public Rectangle getImageBounds() {
+        return new Rectangle((screenWidth - imageWidth) / 2, IMAGE_TOP_MARGIN,
+            imageWidth, imageHeight);
+    }
+
     /** {@return l'altezza del box di testo in pixel} */
     public int getTextBoxHeight() { return textBoxHeight; }
     /** {@return la larghezza del box di testo in pixel} */

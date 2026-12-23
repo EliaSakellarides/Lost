@@ -5,6 +5,7 @@ import com.lost.cards.CardSource;
 import com.lost.cards.RemoteDeckOfCardsSource;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -129,7 +130,7 @@ public final class BlackjackGame implements MiniGame {
     }
 
     private String showdownView() {
-        return "─── Showdown ───\n" +
+        return "CARTE SCOPERTE\n" +
                "Tu:     " + handLabels(playerHand) + "  = " + handTotal(playerHand) + "\n" +
                "Sawyer: " + handLabels(dealerHand) + "  = " + handTotal(dealerHand);
     }
@@ -172,6 +173,26 @@ public final class BlackjackGame implements MiniGame {
         return cards.isOnline();
     }
 
+    /** {@return le carte del giocatore, in sola lettura} */
+    public List<Card> getPlayerHand() {
+        return Collections.unmodifiableList(playerHand);
+    }
+
+    /** {@return le carte scoperte di Sawyer, in sola lettura} */
+    public List<Card> getDealerHand() {
+        return Collections.unmodifiableList(dealerHand);
+    }
+
+    /** {@return il totale della mano del giocatore} */
+    public int getPlayerTotal() {
+        return handTotal(playerHand);
+    }
+
+    /** {@return il totale delle carte scoperte di Sawyer} */
+    public int getDealerTotal() {
+        return handTotal(dealerHand);
+    }
+
     private static int handTotal(List<Card> hand) {
         int total = 0;
         int aces = 0;
@@ -192,7 +213,7 @@ public final class BlackjackGame implements MiniGame {
         StringBuilder sb = new StringBuilder();
         for (Card card : hand) {
             if (sb.length() > 0) {
-                sb.append(' ');
+                sb.append(", ");
             }
             sb.append(card.shortLabel());
         }

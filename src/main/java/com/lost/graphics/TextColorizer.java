@@ -28,8 +28,20 @@ public final class TextColorizer {
     private static final String[] GOLD_KEYWORDS = {"MAPPA", "DHARMA", "LOST", "JACOB", "ORCHIDEA"};
     private static final String[] RED_KEYWORDS = {"MOSTRO", "FUMO", "BOOM"};
 
-    // Pattern per dialoghi tra virgolette
-    private static final Pattern QUOTE_PATTERN = Pattern.compile("\"([^\"]+)\"");
+    // Pattern per dialoghi tra virgolette (il testo e' gia' passato da escapeHtml)
+    private static final Pattern QUOTE_PATTERN = Pattern.compile("&quot;(.+?)&quot;");
+
+    // Comandi scritti tra apici, es. 'usa dinamite'. Il verbo iniziale serve a
+    // non confonderli con i dialoghi, che usano gli stessi apici.
+    private static final Pattern QUOTED_COMMAND = Pattern.compile(
+            "'((?:usa|prendi|lascia|attiva|apri|bevi|mangia|salva|carica|vai|carta|stai"
+            + "|salta|avanti|continua|aiuto|alias|fine)(?: [a-z\\[\\]]+)*)'");
+
+    // Comandi in maiuscolo: valgono solo nelle righe che chiedono di scrivere
+    private static final Pattern UPPER_COMMAND = Pattern.compile(
+            "\\b(CONTROLLA ROTTA|ISPEZIONA|APRI|PREMI|INSERISCI|PRENDI|SCENDI|AIUTA|FINE"
+            + "|ESAMINA|ASCOLTA|DIREZIONE|NORD|SUD|EST|OVEST|AVANTI)\\b");
+    private static final Pattern PROMPT_LINE = Pattern.compile("[Ss]crivi|Cosa fai|Premi ");
 
     /**
      * Converte testo puro in HTML colorato secondo le regole del tema.
@@ -54,6 +66,12 @@ public final class TextColorizer {
 
     private static String colorizeLine(String line) {
         String trimmed = line.trim();
+
+        // Opzioni di scelta: tutta la riga e' una risposta valida
+        if (line.startsWith("  - ")) {
+            return span("- " + span(escapeHtml(line.substring(4)), GREEN_BRIGHT, false, false),
+                    DEFAULT_COLOR, false, false);
+        }
 
         // Separatori ═══
         if (trimmed.contains("═══")) {
@@ -81,7 +99,7 @@ public final class TextColorizer {
                 trimmed.contains("Quale ") ||
                 trimmed.contains("Quanti ") ||
                 trimmed.contains("Scrivi la risposta")) {
-            return span(escapeHtml(line), AZURE, true, false);
+            return span(highlightCommands(escapeHtml(line)), AZURE, true, false);
         }
         if (trimmed.contains("ATTENZIONE") ||
                 trimmed.contains("Penalita")) {
@@ -94,7 +112,7 @@ public final class TextColorizer {
                 trimmed.contains("Premi ") ||
                 trimmed.contains("Suggerimento") ||
                 trimmed.contains("Usa ")) {
-            return span(escapeHtml(line), GREEN_LIGHT, false, false);
+            return span(highlightCommands(escapeHtml(line)), GREEN_LIGHT, false, false);
         }
 
         // Default: applica colorizzazione inline (parole chiave + dialoghi)
@@ -125,7 +143,19 @@ public final class TextColorizer {
             result = highlightKeyword(result, kw, RED_LIGHT);
         }
 
+        result = highlightCommands(result);
+
         return span(result, DEFAULT_COLOR, false, false, true);
+    }
+
+    // Evidenzia in verde brillante le parole che il giocatore puo' digitare.
+    private static String highlightCommands(String text) {
+        String command = "<b><span style=\"color:" + GREEN_BRIGHT + "\">$1</span></b>";
+        String result = QUOTED_COMMAND.matcher(text).replaceAll("'" + command + "'");
+        if (PROMPT_LINE.matcher(text).find()) {
+            result = UPPER_COMMAND.matcher(result).replaceAll(command);
+        }
+        return result;
     }
 
     private static String highlightKeyword(String text, String keyword, String color) {

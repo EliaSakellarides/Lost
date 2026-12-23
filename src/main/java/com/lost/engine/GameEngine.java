@@ -767,7 +767,7 @@ public class GameEngine {
                        "Stasera il campo avra' carne fresca.\n" +
                        "Locke e' impressionato dalle tue abilita'.";
             case "blackjack":
-                return "21! Sawyer impreca e ti lancia il kit delle medicine.\n" +
+                return "Hai vinto! Sawyer impreca e ti lancia il kit delle medicine.\n" +
                        "\"Fortuna del principiante, dottore.\"\n" +
                        "Hai recuperato il KIT MEDICO per il campo.";
             default:
@@ -1401,11 +1401,7 @@ public class GameEngine {
         ending.append("                           - Jacob\n");
         ending.append("═══════════════════════════════════════════════════════\n\n");
 
-        ending.append("               GRAZIE PER AVER GIOCATO!\n\n");
-
-        ending.append("        Ispirato alla Guida Colombini\n");
-        ending.append("        'Avventure - Guida pratica alla creazione\n");
-        ending.append("         di giochi di avventura' (Jackson, 1985)\n");
+        ending.append("               GRAZIE PER AVER GIOCATO!\n");
 
         return ending.toString();
     }

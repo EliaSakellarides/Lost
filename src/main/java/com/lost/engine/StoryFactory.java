@@ -171,7 +171,7 @@ public final class StoryFactory {
             "Tra casse marce e catene arrugginite, proprio come\n" +
             "aveva avvertito Rousseau, noti una CASSA inchiodata.\n\n" +
             "Locke ti guarda: 'Quella non e' finita qui per caso.'\n\n" +
-            "Cosa fai? Prova a ISPEZIONARE la cassa, o ad APRIRLA.",
+            "Cosa fai? (ISPEZIONA la cassa, o APRI il coperchio)",
             Arrays.asList(
                 "ispeziona", "ispeziona cassa", "esamina", "esamina cassa",
                 "guarda cassa", "apri", "apri cassa", "apri la cassa",

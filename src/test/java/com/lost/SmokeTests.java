@@ -4,6 +4,7 @@ import com.lost.cards.LocalCardSource;
 import com.lost.engine.GameEngine;
 import com.lost.engine.Level;
 import com.lost.graphics.PixelArtManager;
+import com.lost.graphics.TextColorizer;
 import com.lost.minigames.BlackjackGame;
 import com.lost.minigames.MiniGameState;
 import com.lost.model.Item;
@@ -51,6 +52,7 @@ public class SmokeTests {
         run("radio DHARMA trasmette eventi", SmokeTests::testDharmaRadioBroadcast);
         run("mappa non persa con inventario pieno", SmokeTests::testMapNotLostWhenInventoryFull);
         run("caricamento normalizza save incoerente", SmokeTests::testLoadNormalizesInconsistentSave);
+        run("comandi evidenziati nel testo", SmokeTests::testCommandsAreHighlighted);
         run("dinamite pulita dopo apertura botola", SmokeTests::testDynamiteStateClearedAfterHatch);
 
         System.out.println();
@@ -655,6 +657,17 @@ public class SmokeTests {
         engine.processCommand("avanti");
         assertContains(engine.processCommand("usa dinamite"), "APERTA");
         engine.processCommand("avanti");
+    }
+
+    private static void testCommandsAreHighlighted() {
+        String green = "<span style=\"color:#66FF66\">";
+        assertContains(TextColorizer.colorize("Scrivi 'usa dinamite' qui."), green + "usa dinamite</span>");
+        assertContains(TextColorizer.colorize("Cosa fai? (SCENDI nella camera)"), green + "SCENDI</span>");
+        assertContains(TextColorizer.colorize("  - Accendere un fuoco"), green + "Accendere un fuoco</span>");
+        assertFalse(TextColorizer.colorize("Locke: 'Quella non e' qui per caso.'").contains(green),
+            "i dialoghi non sono comandi");
+        assertFalse(TextColorizer.colorize("Ti sposti verso NORD...").contains(green),
+            "le maiuscole fuori dalle richieste non sono comandi");
     }
 
     private static void testBlackjackOfflineResolves() {

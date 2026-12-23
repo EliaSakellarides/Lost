@@ -1,9 +1,11 @@
 package com.lost.gui;
 
 import com.lost.engine.GameEngine;
+import com.lost.graphics.CardPainter;
 import com.lost.graphics.GameFonts;
 import com.lost.graphics.FullScreenRenderer;
 import com.lost.graphics.TextColorizer;
+import com.lost.minigames.BlackjackGame;
 import com.lost.save.GameSave;
 import com.lost.save.GameSaveInstance;
 import com.lost.save.GameState;
@@ -620,6 +622,11 @@ public class FullScreenGUI extends JFrame {
             }
 
             renderer.render(g2d, currentImageKey, status);
+
+            if (engine != null && engine.getActiveMiniGame() instanceof BlackjackGame) {
+                CardPainter.paint(g2d, (BlackjackGame) engine.getActiveMiniGame(),
+                    renderer.getImageBounds());
+            }
         }
     }
 

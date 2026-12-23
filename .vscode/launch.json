@@ -15,10 +15,7 @@
             "mainClass": "com.lost.Main",
             "projectName": "lost",
             "cwd": "${workspaceFolder}",
-            "console": "integratedTerminal",
-            "osx": {
-                "vmArgs": "-XstartOnFirstThread"
-            }
+            "console": "integratedTerminal"
         },
         {
             "type": "java",
@@ -27,10 +24,7 @@
             "mainClass": "com.lost.Main",
             "projectName": "lost",
             "cwd": "${workspaceFolder}",
-            "console": "integratedTerminal",
-            "osx": {
-                "vmArgs": "-XstartOnFirstThread"
-            }
+            "console": "integratedTerminal"
         }
     ]
 }

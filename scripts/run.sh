@@ -57,7 +57,6 @@ echo ""
 cd "$PROJECT_DIR"
 GSON_JAR_PATH="$(resolve_gson_jar || true)"
 H2_JAR_PATH="$(resolve_h2_jar || true)"
-JAVA_OPTS=()
 
 if [ -z "$GSON_JAR_PATH" ]; then
     echo "ERRORE: Dipendenza Gson non trovata."
@@ -70,11 +69,7 @@ if [ -z "$H2_JAR_PATH" ]; then
     exit 1
 fi
 
-if [ "$(uname -s)" = "Darwin" ]; then
-    JAVA_OPTS+=("-XstartOnFirstThread")
-fi
-
-java "${JAVA_OPTS[@]}" -cp "$BIN_DIR:$GSON_JAR_PATH:$H2_JAR_PATH" com.lost.Main
+java -cp "$BIN_DIR:$GSON_JAR_PATH:$H2_JAR_PATH" com.lost.Main
 
 echo ""
 echo "═══════════════════════════════════════════════════"

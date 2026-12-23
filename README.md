@@ -25,7 +25,7 @@ per sempre il destino dei sopravvissuti e dell'isola.
 - Classifica dei migliori tempi salvata su database H2 locale
 - API REST locale per consultare e inserire record (`http://localhost:8000/records`)
 - Radio DHARMA: server socket TCP che trasmette gli eventi di partita in tempo reale (`nc localhost 4815`)
-- Testo colorato con HTML via JTextPane (dialoghi, parole chiave, emoji tematiche)
+- Testo colorato con HTML via JTextPane (dialoghi, parole chiave, comandi da digitare)
 - Gestione immagini di scena e placeholder tramite `PixelArtManager`
 - Immagini di scena per ogni capitolo
 - Colonna sonora ed effetti sonori del terminale Il Cigno (formato WAV)
@@ -50,7 +50,6 @@ export H2_JAR="/percorso/a/h2-2.2.222.jar"
 
 Gli script compilano solo `src/main/java`, copiano automaticamente `src/main/resources` in `bin/`
 e provano anche a riutilizzare Gson e H2 dalla cache locale di Maven (`~/.m2`) se presente.
-Su macOS `./scripts/run.sh` aggiunge automaticamente `-XstartOnFirstThread`, necessario per l'avvio corretto della GUI.
 `./scripts/test.sh` esegue uno smoke test del motore di gioco, dei timer, del save/load,
 della mappatura immagini e della classifica H2.
 
@@ -135,7 +134,7 @@ Lost/
 └── README.md
 ```
 
-41 file Java runtime in 10 package, piu una suite di 25 smoke test.
+42 file Java runtime in 10 package, piu una suite di 26 smoke test.
 
 Documentazione: [relazione](docs/Documentazione.md) - [Javadoc](docs/Javadoc/index.html)
 

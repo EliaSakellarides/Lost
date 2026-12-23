@@ -623,9 +623,10 @@ Le lambda sono usate estensivamente:
 L'interfaccia (`FullScreenGUI`) è composta da:
 
 - un pannello centrale con rendering custom (`paintComponent`) che disegna
-  l'immagine di scena del capitolo corrente;
+  l'immagine di scena del capitolo corrente; durante il blackjack
+  `CardPainter` vi disegna sopra le carte del giocatore e di Sawyer;
 - un `JTextPane` in modalità HTML per il testo colorato (dialoghi, parole
-  chiave evidenziate da `TextColorizer`);
+  chiave e comandi da digitare, evidenziati da `TextColorizer`);
 - la barra dei comandi con i pulsanti A/B/C (le cui etichette cambiano
   durante i minigiochi), campo di input testuale e pulsanti di servizio
   (salva, mappa, record, inventario...);
@@ -711,7 +712,7 @@ notifiche) in tempo reale.
 
 # 5. Test
 
-Il progetto include una suite di **25 smoke test** automatizzati
+Il progetto include una suite di **26 smoke test** automatizzati
 (`src/test/java/com/lost/SmokeTests.java`) eseguibili con
 `./scripts/test.sh` senza GUI (`java.awt.headless=true`). Coprono:
 
